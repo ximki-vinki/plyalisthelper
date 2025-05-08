@@ -10,9 +10,9 @@ type TestFactory struct {
 	BaseDir string
 }
 
-func NewTestFactory(baseDir string) *TestFactory {
+func NewTestFactory(testName string) *TestFactory {
 	return &TestFactory{
-		BaseDir: baseDir,
+		BaseDir: "/tmp/xspf_test_" + testName,
 	}
 }
 
@@ -24,18 +24,25 @@ func (factory *TestFactory) CreateTestTracks() []string {
 	}
 }
 
-func (factory *TestFactory) WriteXMLFile(fileName string, data []byte) (string, error) {
+func (factory *TestFactory) WriteXMLFile(playlist XSPFPlaylist) (string, error) {
+	data, err := xml.MarshalIndent(playlist, "", "  ")
+	if err != nil {
+		return "", err
+	}
+
+	data = []byte(xml.Header + string(data))
+
 	if err := os.MkdirAll(factory.BaseDir, 0755); err != nil {
 		return "", err
 	}
 
+	fileName := "test.xspf"
 	filePath := filepath.Join(factory.BaseDir, fileName)
 
 	return filePath, os.WriteFile(filePath, data, 0644)
 }
 
-func (factory *TestFactory) CreateTestXSPFPlaylist() (string, error) {
-	fileName := "test.xspf"
+func (factory *TestFactory) CreateTestXSPFPlaylist() XSPFPlaylist {
 	title := "Test Playlist"
 
 	playlist := XSPFPlaylist{
@@ -55,12 +62,5 @@ func (factory *TestFactory) CreateTestXSPFPlaylist() (string, error) {
 		playlist.TrackList.Tracks = append(playlist.TrackList.Tracks, track)
 	}
 
-	data, err := xml.MarshalIndent(playlist, "", "  ")
-	if err != nil {
-		return "", err
-	}
-
-	xmlData := []byte(xml.Header + string(data))
-
-	return factory.WriteXMLFile(fileName, xmlData)
+	return playlist
 }
