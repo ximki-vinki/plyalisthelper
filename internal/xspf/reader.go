@@ -2,14 +2,10 @@ package xspf
 
 import (
 	"encoding/xml"
-	"io/ioutil"
 	"os"
-	"path/filepath"
-
 	"plyalisthelper/internal/models"
 )
 
-// XSPFPlaylist представляет структуру XSPF-плейлиста для XML-десериализации
 type XSPFPlaylist struct {
 	XMLName   xml.Name `xml:"playlist"`
 	Version   string   `xml:"version,attr"`
@@ -31,43 +27,33 @@ type XSPFPlaylist struct {
 //   - *models.Playlist: The parsed playlist.
 //   - error: An error if the file cannot be read or parsed.
 func ReadXSPF(filePath string) (*models.Playlist, error) {
-	// Проверяем, существует ли файл
-	if _, err := os.Stat(filePath); os.IsNotExist(err) {
+	_, err := os.Stat(filePath)
+	if os.IsNotExist(err) {
 		return nil, err
 	}
 
-	// Читаем содержимое файла
-	data, err := ioutil.ReadFile(filePath)
+	dataPlaylist, err := os.ReadFile(filePath)
 	if err != nil {
 		return nil, err
 	}
 
-	// Создаем структуру для XML-десериализации
-	var xspf XSPFPlaylist
+	var xspfPlaylist XSPFPlaylist
 
-	// Десериализуем XML в структуру
-	err = xml.Unmarshal(data, &xspf)
+	err = xml.Unmarshal(dataPlaylist, &xspfPlaylist)
 	if err != nil {
 		return nil, err
 	}
 
-	// Создаем плейлист
 	playlist := &models.Playlist{
-		Title:      xspf.Title,
+		Title:      xspfPlaylist.Title,
 		FilePath:   filePath,
-		Tracks:     nil,               // Пока nil, как вы просили
-		TracksDir:  make([]string, 0), // Создаем пустой слайс для директорий
-		WorkingDir: "",                // Пока пустая
+		Tracks:     nil,
+		TracksDir:  make([]string, 0),
+		WorkingDir: "",
 	}
 
-	// Собираем уникальные директории из путей к трекам
-	dirMap := make(map[string]bool)
-	for _, track := range xspf.TrackList.Tracks {
-		dir := filepath.Dir(track.Location)
-		if _, exists := dirMap[dir]; !exists {
-			dirMap[dir] = true
-			playlist.TracksDir = append(playlist.TracksDir, dir)
-		}
+	for _, track := range xspfPlaylist.TrackList.Tracks {
+		playlist.TracksDir = append(playlist.TracksDir, track.Location)
 	}
 
 	return playlist, nil
