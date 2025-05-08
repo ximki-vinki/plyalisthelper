@@ -32,12 +32,14 @@ func ReadXSPF(filePath string) (*models.Playlist, error) {
 		return nil, err
 	}
 
+	trackLocations := xspfPlaylist.GetTrackLocations()
+
 	playlist := &models.Playlist{
 		Title:      xspfPlaylist.Title,
 		FilePath:   filePath,
 		Tracks:     nil,
-		TracksDir:  xspfPlaylist.GetTrackLocations(),
-		WorkingDir: "",
+		TracksDir:  trackLocations,
+		WorkingDir: FindCommonPath(trackLocations),
 	}
 
 	return playlist, nil

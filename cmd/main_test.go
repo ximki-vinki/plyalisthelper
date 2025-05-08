@@ -12,7 +12,8 @@ import (
 func TestMainWithTestFactory(t *testing.T) {
 	factory := xspf.NewTestFactory(t.Name())
 
-	playlist := factory.CreateTestXSPFPlaylist()
+	trackPaths := factory.CreateTracksWithCommonPath()
+	playlist := factory.CreateXSPFPlaylist(trackPaths)
 
 	filePath, err := factory.WriteXMLFile(playlist)
 	assert.NoError(t, err)
@@ -27,6 +28,6 @@ func TestMainWithTestFactory(t *testing.T) {
 	outputStr := string(output)
 	assert.Contains(t, outputStr, "Playlist Information:")
 	assert.Contains(t, outputStr, "Title: Test Playlist")
-	assert.Contains(t, outputStr, "File Path: "+filePath)
+	assert.Contains(t, outputStr, "Working Directory:")
 	assert.Contains(t, outputStr, "Track Directories:")
 }

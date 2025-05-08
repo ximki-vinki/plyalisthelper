@@ -16,12 +16,23 @@ func NewTestFactory(testName string) *TestFactory {
 	}
 }
 
-func (factory *TestFactory) CreateTestTracks() []string {
-	return []string{
-		filepath.Join(factory.BaseDir, "music", "artist1", "album1", "track1.mp3"),
-		filepath.Join(factory.BaseDir, "music", "artist2", "album2", "track2.flac"),
-		filepath.Join(factory.BaseDir, "music", "artist3", "album3", "track3.wv"),
+func (factory *TestFactory) CreateTracksWithCommonPath() []string {
+	baseMusicDir := filepath.Join(factory.BaseDir, "music")
+	trackPaths := []string{
+		filepath.Join(baseMusicDir, "artist1/album1/track1.mp3"),
+		filepath.Join(baseMusicDir, "artist2/album2/track2.flac"),
+		filepath.Join(baseMusicDir, "artist3/album3/track3.wv"),
 	}
+	return trackPaths
+}
+
+func (factory *TestFactory) CreateTracksWithDifferentPaths() []string {
+	trackPaths := []string{
+		"/media/music1/artist1/album1/track1.mp3",
+		"/home/user/music2/artist2/album2/track2.flac",
+		"/tmp/music3/artist3/album3/track3.wv",
+	}
+	return trackPaths
 }
 
 func (factory *TestFactory) WriteXMLFile(playlist XSPFPlaylist) (string, error) {
@@ -42,16 +53,13 @@ func (factory *TestFactory) WriteXMLFile(playlist XSPFPlaylist) (string, error) 
 	return filePath, os.WriteFile(filePath, data, 0644)
 }
 
-func (factory *TestFactory) CreateTestXSPFPlaylist() XSPFPlaylist {
+func (factory *TestFactory) CreateXSPFPlaylist(trackPaths []string) XSPFPlaylist {
 	title := "Test Playlist"
-
 	playlist := XSPFPlaylist{
 		Version: "1",
 		XMLNS:   "http://xspf.org/ns/0/",
 		Title:   title,
 	}
-
-	trackPaths := factory.CreateTestTracks()
 
 	for _, path := range trackPaths {
 		track := struct {

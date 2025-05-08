@@ -25,10 +25,16 @@ func main() {
 		log.Fatalf("Ошибка при чтении файла: %v", err)
 	}
 
-	// Выводим информацию о плейлисте
 	fmt.Println("Playlist Information:")
 	fmt.Printf("Title: %s\n", playlist.Title)
 	fmt.Printf("File Path: %s\n", playlist.FilePath)
+
+	if playlist.WorkingDir != xspf.NoCommonPathMessage {
+		fmt.Printf("Working Directory: %s\n", playlist.WorkingDir)
+	} else {
+		fmt.Println("Working Directory: Общий путь не найден")
+	}
+
 	fmt.Println("Track Directories:")
 	for i, dir := range playlist.TracksDir {
 		fmt.Printf("  %d. %s\n", i+1, dir)
