@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<playlist version="1" xmlns="http://xspf.org/ns/0/">
+  <title>5stars</title>
+  <trackList>
+    <track>
+         <location>/media/ximki-vinki/C487EA472D10D620/music/Soundtracks/Heroes of Might and Magic III/Win Scenario.wv</location>
+       </track>
+    <track>
+         <location>/media/ximki-vinki/C487EA472D10D620/music/Woodscream/2010 - Woodscream - Pentadrama %28EP%29 %28320 kbps%29/05. %D0%90%D0%BA%D0%BE%D0%BD%D0%B8%D1%82.mp3</location>
+    </track>
+   <track>
+        <location>/media/ximki-vinki/C487EA472D10D620/music/Rammstein/Rammstein - 2001 - Mutter/11. Nebel.flac</location>
+      </track>
+  </trackList>
+</playlist>
