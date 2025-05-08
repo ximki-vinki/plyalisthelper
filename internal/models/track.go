@@ -18,13 +18,10 @@ type Track struct {
 	Album    string
 }
 
-// GetFileName returns the filename portion of the track's path without the directory.
 func (t *Track) GetFileName() string {
 	return filepath.Base(t.FilePath)
 }
 
-// GetRelativePath returns the path to the track relative to the working directory.
-// If working directory is empty or not a parent of the track path, returns the full path.
 func (t *Track) GetRelativePath(workingDir string) string {
 	if workingDir == "" {
 		return t.FilePath
