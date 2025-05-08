@@ -2,7 +2,6 @@ package xspf
 
 import (
 	"encoding/xml"
-	"fmt"
 	"os"
 	"path/filepath"
 )
@@ -62,6 +61,6 @@ func (factory *TestFactory) CreateTestXSPFPlaylist() (string, error) {
 	}
 
 	xmlData := []byte(xml.Header + string(data))
-	fmt.Println(string(xmlData))
+
 	return factory.WriteXMLFile(fileName, xmlData)
 }
