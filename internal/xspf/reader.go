@@ -6,18 +6,6 @@ import (
 	"plyalisthelper/internal/models"
 )
 
-type XSPFPlaylist struct {
-	XMLName   xml.Name `xml:"playlist"`
-	Version   string   `xml:"version,attr"`
-	XMLNS     string   `xml:"xmlns,attr"`
-	Title     string   `xml:"title"`
-	TrackList struct {
-		Tracks []struct {
-			Location string `xml:"location"`
-		} `xml:"track"`
-	} `xml:"trackList"`
-}
-
 // ReadXSPF reads an XSPF playlist file and returns a Playlist struct.
 //
 // Parameters:
@@ -48,12 +36,8 @@ func ReadXSPF(filePath string) (*models.Playlist, error) {
 		Title:      xspfPlaylist.Title,
 		FilePath:   filePath,
 		Tracks:     nil,
-		TracksDir:  make([]string, 0),
+		TracksDir:  xspfPlaylist.GetTrackLocations(),
 		WorkingDir: "",
-	}
-
-	for _, track := range xspfPlaylist.TrackList.Tracks {
-		playlist.TracksDir = append(playlist.TracksDir, track.Location)
 	}
 
 	return playlist, nil
