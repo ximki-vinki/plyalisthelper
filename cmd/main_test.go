@@ -1,10 +1,32 @@
 package main
 
 import (
-	"github.com/stretchr/testify/assert"
+	"os"
+	"os/exec"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"plyalisthelper/internal/xspf"
 )
 
-func TestExample(t *testing.T) {
-	assert.True(t, true, "Это сообщение будет показано, если тест не пройдет")
+func TestMainWithTestFactory(t *testing.T) {
+	factory := xspf.NewTestFactory(t.Name())
+
+	playlist := factory.CreateTestXSPFPlaylist()
+
+	filePath, err := factory.WriteXMLFile(playlist)
+	assert.NoError(t, err)
+
+	cmd := exec.Command("go", "run", "main.go", filePath)
+	cmd.Dir, err = os.Getwd()
+	assert.NoError(t, err)
+
+	output, err := cmd.CombinedOutput()
+	assert.NoError(t, err)
+
+	outputStr := string(output)
+	assert.Contains(t, outputStr, "Playlist Information:")
+	assert.Contains(t, outputStr, "Title: Test Playlist")
+	assert.Contains(t, outputStr, "File Path: "+filePath)
+	assert.Contains(t, outputStr, "Track Directories:")
 }

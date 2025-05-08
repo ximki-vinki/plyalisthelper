@@ -6,20 +6,20 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestReadXSPF(testData *testing.T) {
-	factory := NewTestFactory(testData.Name())
+func TestReadXSPF(t *testing.T) {
+	factory := NewTestFactory(t.Name())
 
 	playlist := factory.CreateTestXSPFPlaylist()
 
 	filePath, err := factory.WriteXMLFile(playlist)
-	assert.NoError(testData, err)
+	assert.NoError(t, err)
 
 	resultPlaylist, err := ReadXSPF(filePath)
-	assert.NoError(testData, err)
+	assert.NoError(t, err)
 
-	assert.Equal(testData, "Test Playlist", resultPlaylist.Title)
-	assert.Equal(testData, filePath, resultPlaylist.FilePath)
-	assert.Equal(testData, 3, len(resultPlaylist.TracksDir))
+	assert.Equal(t, "Test Playlist", resultPlaylist.Title)
+	assert.Equal(t, filePath, resultPlaylist.FilePath)
+	assert.Equal(t, 3, len(resultPlaylist.TracksDir))
 }
 
 func TestReadXSPF_FileNotFound(t *testing.T) {
