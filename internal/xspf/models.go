@@ -2,7 +2,6 @@ package xspf
 
 import "encoding/xml"
 
-// Playlist represents an XSPF playlist structure for XML marshaling/unmarshaling
 type Playlist struct {
 	XMLName   xml.Name `xml:"playlist"`
 	Version   string   `xml:"version,attr"`

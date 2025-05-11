@@ -13,7 +13,7 @@ func TestMainWithTestFactory(t *testing.T) {
 	factory := xspf.NewTestFactory(t.Name())
 
 	trackPaths := factory.CreateTracksWithCommonPath()
-	playlist := factory.CreateXSPFPlaylist(trackPaths)
+	playlist := factory.CreatePlaylist(trackPaths)
 
 	filePath, err := factory.WriteXMLFile(playlist)
 	assert.NoError(t, err)

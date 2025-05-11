@@ -6,7 +6,7 @@ import (
 	"plyalisthelper/internal/models"
 )
 
-// ReadXSPF reads an XSPF playlist file and returns a Playlist struct.
+// ReadPlaylist reads an XSPF playlist file and returns a Playlist struct.
 //
 // Parameters:
 //   - filePath: Path to the XSPF file.
@@ -14,7 +14,7 @@ import (
 // Returns:
 //   - *models.Playlist: The parsed playlist.
 //   - error: An error if the file cannot be read or parsed.
-func ReadXSPF(filePath string) (*models.Playlist, error) {
+func ReadPlaylist(filePath string) (*models.Playlist, error) {
 	_, err := os.Stat(filePath)
 	if os.IsNotExist(err) {
 		return nil, err

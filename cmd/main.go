@@ -18,7 +18,7 @@ func main() {
 
 	filePath := os.Args[1]
 
-	playlist, err := xspf.ReadXSPF(filePath)
+	playlist, err := xspf.ReadPlaylist(filePath)
 	if err != nil {
 		log.Fatalf("Ошибка при чтении файла: %v", err)
 	}

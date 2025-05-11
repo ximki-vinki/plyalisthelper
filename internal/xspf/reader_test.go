@@ -8,16 +8,16 @@ import (
 	"plyalisthelper/internal/models"
 )
 
-func TestReadXSPF(t *testing.T) {
+func TestReadPlaylist(t *testing.T) {
 	factory := NewTestFactory(t.Name())
 
 	trackPaths := factory.CreateTracksWithCommonPath()
-	playlist := factory.CreateXSPFPlaylist(trackPaths)
+	playlist := factory.CreatePlaylist(trackPaths)
 
 	filePath, err := factory.WriteXMLFile(playlist)
 	assert.NoError(t, err)
 
-	resultPlaylist, err := ReadXSPF(filePath)
+	resultPlaylist, err := ReadPlaylist(filePath)
 	assert.NoError(t, err)
 
 	assert.Equal(t, "Test Playlist", resultPlaylist.Title)
@@ -28,21 +28,21 @@ func TestReadXSPF(t *testing.T) {
 	assert.Equal(t, expectedWorkingDir, resultPlaylist.WorkingDir)
 }
 
-func TestReadXSPF_FileNotFound(t *testing.T) {
-	_, err := ReadXSPF("/path/to/nonexistent/file.xspf")
+func TestReadPlaylist_FileNotFound(t *testing.T) {
+	_, err := ReadPlaylist("/path/to/nonexistent/file.xspf")
 	assert.Error(t, err)
 }
 
-func TestReadXSPF_WithDifferentPaths(t *testing.T) {
+func TestReadPlaylist_WithDifferentPaths(t *testing.T) {
 	factory := NewTestFactory(t.Name())
 
 	trackPaths := factory.CreateTracksWithDifferentPaths()
-	playlist := factory.CreateXSPFPlaylist(trackPaths)
+	playlist := factory.CreatePlaylist(trackPaths)
 
 	filePath, err := factory.WriteXMLFile(playlist)
 	assert.NoError(t, err)
 
-	resultPlaylist, err := ReadXSPF(filePath)
+	resultPlaylist, err := ReadPlaylist(filePath)
 	assert.NoError(t, err)
 
 	assert.Equal(t, models.NoCommonPathMessage, resultPlaylist.WorkingDir)

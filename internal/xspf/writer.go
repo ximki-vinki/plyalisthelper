@@ -37,10 +37,10 @@ func CreatePlaylistFromModel(playlist *models.Playlist) Playlist {
 		Title:   playlist.Title,
 	}
 
-	// Extract file paths from tracks
-	locations := make([]string, 0, len(playlist.Tracks))
-	for _, track := range playlist.Tracks {
-		locations = append(locations, track.FilePath)
+	// Создаем сразу массив нужного размера и заполняем его
+	locations := make([]string, len(playlist.Tracks))
+	for i, track := range playlist.Tracks {
+		locations[i] = track.FilePath
 	}
 
 	xspfPlaylist.TrackList.Locations = locations

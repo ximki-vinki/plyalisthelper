@@ -14,14 +14,14 @@ func TestSavePlaylist(t *testing.T) {
 
 	// Создаем тестовый плейлист
 	trackPaths := factory.CreateTracksWithCommonPath()
-	playlist := factory.CreateXSPFPlaylist(trackPaths)
+	playlist := factory.CreatePlaylist(trackPaths)
 
 	// Сначала записываем плейлист через фабрику
 	filePath, err := factory.WriteXMLFile(playlist)
 	assert.NoError(t, err)
 
 	// Читаем плейлист
-	resultPlaylist, err := ReadXSPF(filePath)
+	resultPlaylist, err := ReadPlaylist(filePath)
 	assert.NoError(t, err)
 
 	// Создаем новый путь для сохранения
@@ -36,7 +36,7 @@ func TestSavePlaylist(t *testing.T) {
 	assert.NoError(t, err)
 
 	// Читаем сохраненный плейлист
-	savedPlaylist, err := ReadXSPF(newFilePath)
+	savedPlaylist, err := ReadPlaylist(newFilePath)
 	assert.NoError(t, err)
 
 	// Проверяем, что данные сохранились корректно
@@ -56,14 +56,14 @@ func TestSavePlaylist_NewDirectory(t *testing.T) {
 
 	// Создаем тестовый плейлист
 	trackPaths := factory.CreateTracksWithCommonPath()
-	playlist := factory.CreateXSPFPlaylist(trackPaths)
+	playlist := factory.CreatePlaylist(trackPaths)
 
 	// Сначала записываем плейлист через фабрику
 	filePath, err := factory.WriteXMLFile(playlist)
 	assert.NoError(t, err)
 
 	// Читаем плейлист
-	resultPlaylist, err := ReadXSPF(filePath)
+	resultPlaylist, err := ReadPlaylist(filePath)
 	assert.NoError(t, err)
 
 	// Создаем новый путь для сохранения в несуществующую директорию
