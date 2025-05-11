@@ -2,20 +2,21 @@ package xspf
 
 import "encoding/xml"
 
-type XSPFTrack struct {
-	Location string `xml:"location"`
-}
-
+// Playlist represents an XSPF playlist structure for XML marshaling/unmarshaling
 type XSPFPlaylist struct {
 	XMLName   xml.Name `xml:"playlist"`
 	Version   string   `xml:"version,attr"`
 	XMLNS     string   `xml:"xmlns,attr"`
 	Title     string   `xml:"title"`
 	TrackList struct {
-		Tracks []XSPFTrack `xml:"track"`
+		// Using direct mapping to location instead of XSPFTrack structure
+		Tracks []struct {
+			Location string `xml:"location"`
+		} `xml:"track"`
 	} `xml:"trackList"`
 }
 
+// GetTrackLocations returns a slice of all track file paths in the playlist
 func (playlist *XSPFPlaylist) GetTrackLocations() []string {
 	locations := make([]string, 0, len(playlist.TrackList.Tracks))
 
@@ -24,8 +25,4 @@ func (playlist *XSPFPlaylist) GetTrackLocations() []string {
 	}
 
 	return locations
-}
-
-func (playlist *XSPFPlaylist) GetTracks() []XSPFTrack {
-	return playlist.TrackList.Tracks
 }

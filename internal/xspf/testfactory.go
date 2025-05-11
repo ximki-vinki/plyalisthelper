@@ -62,7 +62,10 @@ func (factory *TestFactory) CreateXSPFPlaylist(trackPaths []string) XSPFPlaylist
 	}
 
 	for _, path := range trackPaths {
-		track := XSPFTrack{
+		// Создаем анонимную структуру с полем Location
+		track := struct {
+			Location string `xml:"location"`
+		}{
 			Location: path,
 		}
 		playlist.TrackList.Tracks = append(playlist.TrackList.Tracks, track)

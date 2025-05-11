@@ -38,7 +38,10 @@ func CreateXSPFPlaylistFromModel(playlist *models.Playlist) XSPFPlaylist {
 	}
 
 	for _, track := range playlist.Tracks {
-		xspfTrack := XSPFTrack{
+		// Создаем анонимную структуру с полем Location вместо XSPFTrack
+		xspfTrack := struct {
+			Location string `xml:"location"`
+		}{
 			Location: track.FilePath,
 		}
 		xspfPlaylist.TrackList.Tracks = append(xspfPlaylist.TrackList.Tracks, xspfTrack)

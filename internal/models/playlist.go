@@ -5,6 +5,7 @@ import (
 	"strings"
 )
 
+// NoCommonPathMessage is a message used when it's not possible to determine a common path for tracks
 const NoCommonPathMessage = "Не удалось определить общий путь"
 
 // Playlist represents information about a playlist, including its title,
