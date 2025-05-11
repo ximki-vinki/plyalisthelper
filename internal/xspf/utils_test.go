@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"plyalisthelper/internal/models"
 )
 
 func TestFindCommonPath_SameDirectory(t *testing.T) {
@@ -29,10 +30,10 @@ func TestFindCommonPath_DifferentRoots(t *testing.T) {
 		"/media/music/track1.mp3",
 		"/home/user/music/track2.mp3",
 	}
-	assert.Equal(t, NoCommonPathMessage, FindCommonPath(paths))
+	assert.Equal(t, models.NoCommonPathMessage, FindCommonPath(paths))
 }
 
 func TestFindCommonPath_EmptyList(t *testing.T) {
 	paths := []string{}
-	assert.Equal(t, NoCommonPathMessage, FindCommonPath(paths))
+	assert.Equal(t, models.NoCommonPathMessage, FindCommonPath(paths))
 }

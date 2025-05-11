@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"plyalisthelper/internal/models"
 )
 
 func TestReadXSPF(t *testing.T) {
@@ -44,5 +45,5 @@ func TestReadXSPF_WithDifferentPaths(t *testing.T) {
 	resultPlaylist, err := ReadXSPF(filePath)
 	assert.NoError(t, err)
 
-	assert.Equal(t, NoCommonPathMessage, resultPlaylist.WorkingDir)
+	assert.Equal(t, models.NoCommonPathMessage, resultPlaylist.WorkingDir)
 }

@@ -5,6 +5,8 @@ import (
 	"strings"
 )
 
+const NoCommonPathMessage = "Не удалось определить общий путь"
+
 // Playlist represents information about a playlist, including its title,
 // list of tracks, the playlist file path, and the working directory for files.
 //
@@ -23,8 +25,15 @@ type Playlist struct {
 }
 
 func (p *Playlist) SetWorkingDir(newWorkingDir string) error {
-	if strings.Contains(p.WorkingDir, "Не удалось определить") {
+	if strings.Contains(p.WorkingDir, NoCommonPathMessage) {
 		return errors.New("невозможно установить рабочую директорию: треки находятся в разных директориях")
+	}
+
+	// TODO это не должно быть.
+	for _, track := range p.Tracks {
+		if !strings.HasPrefix(track.FilePath, newWorkingDir) {
+			return errors.New("невозможно установить рабочую директорию: не все треки находятся в этой директории")
+		}
 	}
 
 	p.WorkingDir = newWorkingDir

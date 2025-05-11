@@ -3,13 +3,13 @@ package xspf
 import (
 	"path/filepath"
 	"strings"
-)
 
-const NoCommonPathMessage = "Не удалось определить общий путь"
+	"plyalisthelper/internal/models"
+)
 
 func FindCommonPath(paths []string) string {
 	if len(paths) == 0 {
-		return NoCommonPathMessage
+		return models.NoCommonPathMessage
 	}
 
 	commonPath := filepath.Dir(paths[0])
@@ -18,7 +18,7 @@ func FindCommonPath(paths []string) string {
 			commonPath = filepath.Dir(commonPath)
 		}
 		if commonPath == "" || commonPath == "/" {
-			return NoCommonPathMessage
+			return models.NoCommonPathMessage
 		}
 	}
 
