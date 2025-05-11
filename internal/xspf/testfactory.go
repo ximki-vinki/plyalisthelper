@@ -6,16 +6,19 @@ import (
 	"path/filepath"
 )
 
+// TestFactory provides utilities for creating test data for XSPF playlists
 type TestFactory struct {
-	BaseDir string
+	BaseDir string // Base directory for test files
 }
 
+// NewTestFactory creates a new test factory with a unique directory based on test name
 func NewTestFactory(testName string) *TestFactory {
 	return &TestFactory{
 		BaseDir: "/tmp/xspf_test_" + testName,
 	}
 }
 
+// CreateTracksWithCommonPath returns a list of track paths that share a common directory
 func (factory *TestFactory) CreateTracksWithCommonPath() []string {
 	baseMusicDir := filepath.Join(factory.BaseDir, "music")
 	trackPaths := []string{
@@ -26,6 +29,7 @@ func (factory *TestFactory) CreateTracksWithCommonPath() []string {
 	return trackPaths
 }
 
+// CreateTracksWithDifferentPaths returns a list of track paths from different directories
 func (factory *TestFactory) CreateTracksWithDifferentPaths() []string {
 	trackPaths := []string{
 		"/media/music1/artist1/album1/track1.mp3",
@@ -35,7 +39,8 @@ func (factory *TestFactory) CreateTracksWithDifferentPaths() []string {
 	return trackPaths
 }
 
-func (factory *TestFactory) WriteXMLFile(playlist XSPFPlaylist) (string, error) {
+// WriteXMLFile writes a playlist to an XML file and returns the file path
+func (factory *TestFactory) WriteXMLFile(playlist Playlist) (string, error) {
 	data, err := xml.MarshalIndent(playlist, "", "  ")
 	if err != nil {
 		return "", err
@@ -53,23 +58,17 @@ func (factory *TestFactory) WriteXMLFile(playlist XSPFPlaylist) (string, error) 
 	return filePath, os.WriteFile(filePath, data, 0644)
 }
 
-func (factory *TestFactory) CreateXSPFPlaylist(trackPaths []string) XSPFPlaylist {
+// CreateXSPFPlaylist creates a playlist with the given track paths
+func (factory *TestFactory) CreateXSPFPlaylist(trackPaths []string) Playlist {
 	title := "Test Playlist"
-	playlist := XSPFPlaylist{
+	playlist := Playlist{
 		Version: "1",
 		XMLNS:   "http://xspf.org/ns/0/",
 		Title:   title,
 	}
 
-	for _, path := range trackPaths {
-		// Создаем анонимную структуру с полем Location
-		track := struct {
-			Location string `xml:"location"`
-		}{
-			Location: path,
-		}
-		playlist.TrackList.Tracks = append(playlist.TrackList.Tracks, track)
-	}
+	// Добавляем пути к файлам треков
+	playlist.TrackList.Locations = append(playlist.TrackList.Locations, trackPaths...)
 
 	return playlist
 }

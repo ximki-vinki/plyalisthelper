@@ -25,7 +25,7 @@ func ReadXSPF(filePath string) (*models.Playlist, error) {
 		return nil, err
 	}
 
-	var xspfPlaylist XSPFPlaylist
+	var xspfPlaylist Playlist
 
 	err = xml.Unmarshal(dataPlaylist, &xspfPlaylist)
 	if err != nil {
@@ -35,11 +35,11 @@ func ReadXSPF(filePath string) (*models.Playlist, error) {
 	trackLocations := xspfPlaylist.GetTrackLocations()
 	workingDir := FindCommonPath(trackLocations)
 
-	tracks := make([]*models.Track, 0, len(xspfPlaylist.TrackList.Tracks))
-	for _, xspfTrack := range xspfPlaylist.TrackList.Tracks {
+	tracks := make([]*models.Track, 0, len(xspfPlaylist.TrackList.Locations))
+	for _, location := range xspfPlaylist.TrackList.Locations {
 		// TODO потом добавить чтение метаданных из аудиофайлов
 		track := &models.Track{
-			FilePath: xspfTrack.Location,
+			FilePath: location,
 		}
 		tracks = append(tracks, track)
 	}
