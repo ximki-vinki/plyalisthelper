@@ -61,12 +61,9 @@ func (factory *TestFactory) CreateXSPFPlaylist(trackPaths []string) XSPFPlaylist
 		Title:   title,
 	}
 
-	for i, path := range trackPaths {
+	for _, path := range trackPaths {
 		track := XSPFTrack{
 			Location: path,
-			Title:    "Test Track " + string(rune('A'+i)),
-			Creator:  "Test Artist " + string(rune('A'+i)),
-			Album:    "Test Album " + string(rune('A'+i)),
 		}
 		playlist.TrackList.Tracks = append(playlist.TrackList.Tracks, track)
 	}

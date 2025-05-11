@@ -4,9 +4,6 @@ import "encoding/xml"
 
 type XSPFTrack struct {
 	Location string `xml:"location"`
-	Title    string `xml:"title"`
-	Creator  string `xml:"creator"`
-	Album    string `xml:"album"`
 }
 
 type XSPFPlaylist struct {

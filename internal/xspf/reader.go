@@ -35,14 +35,11 @@ func ReadXSPF(filePath string) (*models.Playlist, error) {
 	trackLocations := xspfPlaylist.GetTrackLocations()
 	workingDir := FindCommonPath(trackLocations)
 
-	// TODO потом добавить чтение метаданных
 	tracks := make([]*models.Track, 0, len(xspfPlaylist.TrackList.Tracks))
 	for _, xspfTrack := range xspfPlaylist.TrackList.Tracks {
+		// TODO потом добавить чтение метаданных из аудиофайлов
 		track := &models.Track{
 			FilePath: xspfTrack.Location,
-			Title:    xspfTrack.Title,
-			Artist:   xspfTrack.Creator,
-			Album:    xspfTrack.Album,
 		}
 		tracks = append(tracks, track)
 	}
