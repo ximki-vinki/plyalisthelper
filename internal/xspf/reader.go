@@ -48,7 +48,6 @@ func ReadPlaylist(filePath string) (*models.Playlist, error) {
 		Title:      xspfPlaylist.Title,
 		FilePath:   filePath,
 		Tracks:     tracks,
-		TracksDir:  trackLocations,
 		WorkingDir: workingDir,
 	}
 

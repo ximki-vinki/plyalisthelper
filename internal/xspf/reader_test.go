@@ -24,7 +24,7 @@ func TestReadPlaylist(t *testing.T) {
 
 	assert.Equal(t, title, resultPlaylist.Title)
 	assert.Equal(t, filePath, resultPlaylist.FilePath)
-	assert.Equal(t, countTracks, len(resultPlaylist.TracksDir))
+	assert.Equal(t, countTracks, len(resultPlaylist.Tracks))
 
 	expectedWorkingDir := filepath.Join(factory.BaseDir, "music")
 	assert.Equal(t, expectedWorkingDir, resultPlaylist.WorkingDir)

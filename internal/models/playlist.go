@@ -24,13 +24,11 @@ var (
 //   - Title: The title of the playlist.
 //   - Tracks: A list of Track objects representing audio tracks in the playlist.
 //   - FilePath: The path to the playlist file.
-//   - TracksDir: Array of directories containing track files.
 //   - WorkingDir: The common working directory for all tracks, if one exists.
 type Playlist struct {
 	Title      string
 	Tracks     []*Track
 	FilePath   string
-	TracksDir  []string
 	WorkingDir string
 }
 
