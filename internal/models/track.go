@@ -2,6 +2,7 @@ package models
 
 import (
 	"path/filepath"
+	"strings"
 )
 
 // Track represents a single audio track in a playlist.
@@ -16,6 +17,19 @@ type Track struct {
 	Title    string
 	Artist   string
 	Album    string
+}
+
+func (t *Track) UpdateFilePath(oldDir, newDir string) {
+	if !strings.HasPrefix(t.FilePath, oldDir) {
+		return
+	}
+
+	relPath, err := filepath.Rel(oldDir, t.FilePath)
+	if err != nil {
+		return
+	}
+
+	t.FilePath = filepath.Join(newDir, relPath)
 }
 
 func (t *Track) GetFileName() string {

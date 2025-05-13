@@ -37,13 +37,11 @@ func (p *Playlist) SetWorkingDir(newWorkingDir string) error {
 		return ErrNoCommonPath
 	}
 
-	// TODO это не должно быть.
-	for _, track := range p.Tracks {
-		if !strings.HasPrefix(track.FilePath, newWorkingDir) {
-			return ErrTracksOutsideDir
-		}
+	for i := range p.Tracks {
+		p.Tracks[i].UpdateFilePath(p.WorkingDir, newWorkingDir)
 	}
 
 	p.WorkingDir = newWorkingDir
+
 	return nil
 }
