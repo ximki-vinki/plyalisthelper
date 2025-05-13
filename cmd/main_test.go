@@ -15,7 +15,7 @@ func TestMainWithTestFactory(t *testing.T) {
 	trackPaths := factory.CreateTracksWithCommonPath()
 	playlist := factory.CreatePlaylist(trackPaths)
 
-	filePath, err := factory.WriteXMLFile(playlist)
+	filePath, err := factory.CreateXSPFFile(playlist)
 	assert.NoError(t, err)
 
 	cmd := exec.Command("go", "run", "main.go", filePath)

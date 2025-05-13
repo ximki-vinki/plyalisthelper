@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 
 	"plyalisthelper/internal/models"
 	"plyalisthelper/internal/xspf"
@@ -23,7 +24,50 @@ func main() {
 		log.Fatalf("Ошибка при чтении файла: %v", err)
 	}
 
+	// Если рабочая директория не установлена и есть треки,
+	// пытаемся установить рабочую директорию из директории плейлиста
+	if playlist.WorkingDir == "" && len(playlist.Tracks) > 0 {
+		playlistDir := filepath.Dir(playlist.FilePath)
+		err = playlist.SetWorkingDir(playlistDir)
+		if err != nil {
+			// Если не удалось установить директорию плейлиста как рабочую,
+			// пробуем использовать директорию первого трека
+			if len(playlist.Tracks) > 0 {
+				trackDir := filepath.Dir(playlist.Tracks[0].FilePath)
+				err = playlist.SetWorkingDir(trackDir)
+				if err != nil {
+					fmt.Printf("Предупреждение: не удалось установить рабочую директорию: %v\n", err)
+				}
+			}
+		}
+	}
+
+	// 1. Показываем текущую информацию о плейлисте
+	fmt.Println("===== ИСХОДНАЯ ИНФОРМАЦИЯ О ПЛЕЙЛИСТЕ =====")
 	printPlaylistInfo(playlist)
+
+	// 2. Меняем рабочую директорию на новую
+	newDir := "/tmp/new_music_dir"
+	fmt.Printf("\n\n===== ИЗМЕНЕНИЕ РАБОЧЕЙ ДИРЕКТОРИИ НА %s =====\n", newDir)
+	err = playlist.SetWorkingDir(newDir)
+	if err != nil {
+		fmt.Printf("Ошибка при изменении рабочей директории: %v\n", err)
+	} else {
+		// 3. Показываем обновленную информацию
+		fmt.Println("\n===== ИНФОРМАЦИЯ О ПЛЕЙЛИСТЕ ПОСЛЕ ИЗМЕНЕНИЯ ДИРЕКТОРИИ =====")
+		printPlaylistInfo(playlist)
+
+		// 4. Возвращаем директорию к значению по умолчанию
+		defaultDir := "/media/ximki-vinki/C487EA472D10D620/music"
+		fmt.Printf("\n\n===== ВОЗВРАТ К ДИРЕКТОРИИ ПО УМОЛЧАНИЮ %s =====\n", defaultDir)
+		err = playlist.SetWorkingDir(defaultDir)
+		if err != nil {
+			fmt.Printf("Ошибка при возврате к директории по умолчанию: %v\n", err)
+		} else {
+			fmt.Println("\n===== ИНФОРМАЦИЯ О ПЛЕЙЛИСТЕ ПОСЛЕ ВОЗВРАТА К ДИРЕКТОРИИ ПО УМОЛЧАНИЮ =====")
+			printPlaylistInfo(playlist)
+		}
+	}
 }
 
 // printPlaylistInfo выводит информацию о плейлисте
@@ -39,8 +83,18 @@ func printPlaylistInfo(playlist *models.Playlist) {
 	}
 
 	fmt.Println("Track Directories:")
-	for i, dir := range playlist.TracksDir {
-		fmt.Printf("  %d. %s\n", i+1, dir)
+	// Получаем уникальные директории из треков
+	dirsMap := make(map[string]struct{})
+	for _, track := range playlist.Tracks {
+		dir := filepath.Dir(track.FilePath)
+		dirsMap[dir] = struct{}{}
+	}
+
+	// Выводим директории
+	i := 1
+	for dir := range dirsMap {
+		fmt.Printf("  %d. %s\n", i, dir)
+		i++
 	}
 
 	fmt.Printf("\nТреки (%d):\n", len(playlist.Tracks))
