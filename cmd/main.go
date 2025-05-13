@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"plyalisthelper/internal/metadata"
 	"plyalisthelper/internal/models"
 	"plyalisthelper/internal/xspf"
 )
@@ -24,6 +25,9 @@ func main() {
 	case "tracks":
 		// Тестирование работы с треками
 		testTracks()
+	case "metadata":
+		// Тестирование чтения метаданных
+		testMetadata()
 	default:
 		// Если команда не указана, используем первый аргумент как путь к файлу
 		filePath := os.Args[1]
@@ -56,6 +60,45 @@ func main() {
 }
 
 // printHelp выводит справку по использованию программы
+// testMetadata тестирует чтение метаданных из аудиофайлов
+func testMetadata() {
+	if len(os.Args) < 3 {
+		fmt.Println("Укажите путь к аудиофайлу в качестве аргумента")
+		fmt.Println("Пример: go run cmd/main.go metadata /path/to/file.flac")
+		return
+	}
+
+	filePath := os.Args[2]
+
+	// Проверяем существование файла
+	if _, err := os.Stat(filePath); os.IsNotExist(err) {
+		fmt.Printf("Ошибка: файл %s не существует\n", filePath)
+		return
+	}
+
+	// Получаем метаданные из файла
+	track, err := metadata.ReadTrackMetadata(filePath)
+	if err != nil {
+		fmt.Printf("Ошибка при чтении метаданных: %v\n", err)
+		return
+	}
+
+	// Получаем длительность файла
+	duration, err := metadata.GetTrackDuration(filePath)
+	if err != nil {
+		fmt.Printf("Ошибка при получении длительности: %v\n", err)
+	}
+
+	// Выводим информацию о треке
+	fmt.Println("===== МЕТАДАННЫЕ ТРЕКА =====")
+	fmt.Printf("Файл: %s\n", filePath)
+	fmt.Printf("Название: %s\n", track.Title)
+	fmt.Printf("Исполнитель: %s\n", track.Artist)
+	fmt.Printf("Альбом: %s\n", track.Album)
+	fmt.Printf("Длительность: %.2f сек\n", duration)
+	fmt.Printf("Формат: %s\n", filepath.Ext(filePath))
+}
+
 func printHelp() {
 	fmt.Println("Использование:")
 	fmt.Println("  go run cmd/main.go [команда] [аргументы]")
@@ -63,10 +106,12 @@ func printHelp() {
 	fmt.Println("Доступные команды:")
 	fmt.Println("  workingdir   - Тестирование изменения рабочей директории")
 	fmt.Println("  tracks       - Тестирование работы с треками")
+	fmt.Println("  metadata     - Тестирование чтения метаданных")
 	fmt.Println("")
 	fmt.Println("Примеры:")
 	fmt.Println("  go run cmd/main.go workingdir example.xspf")
 	fmt.Println("  go run cmd/main.go tracks example.xspf")
+	fmt.Println("  go run cmd/main.go metadata /path/to/file.flac")
 	fmt.Println("  go run cmd/main.go example.xspf")
 }
 
