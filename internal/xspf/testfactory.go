@@ -35,7 +35,7 @@ func (factory *TestFactory) CreateTracksWithDifferentPaths() []string {
 	return trackPaths
 }
 
-func (factory *TestFactory) WriteXMLFile(playlist Playlist) (string, error) {
+func (factory *TestFactory) CreateXSPFFile(playlist Playlist) (string, error) {
 	data, err := xml.MarshalIndent(playlist, "", "  ")
 	if err != nil {
 		return "", err
@@ -61,7 +61,6 @@ func (factory *TestFactory) CreatePlaylist(trackPaths []string) Playlist {
 		Title:   title,
 	}
 
-	// Добавляем пути к файлам треков
 	playlist.TrackList.Locations = append(playlist.TrackList.Locations, trackPaths...)
 
 	return playlist

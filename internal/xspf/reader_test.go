@@ -16,7 +16,7 @@ func TestReadPlaylist(t *testing.T) {
 	trackPaths := factory.CreateTracksWithCommonPath()
 	playlist := factory.CreatePlaylist(trackPaths)
 
-	filePath, err := factory.WriteXMLFile(playlist)
+	filePath, err := factory.CreateXSPFFile(playlist)
 	assert.NoError(t, err)
 
 	resultPlaylist, err := ReadPlaylist(filePath)
@@ -41,7 +41,7 @@ func TestReadPlaylist_WithDifferentPaths(t *testing.T) {
 	trackPaths := factory.CreateTracksWithDifferentPaths()
 	playlist := factory.CreatePlaylist(trackPaths)
 
-	filePath, err := factory.WriteXMLFile(playlist)
+	filePath, err := factory.CreateXSPFFile(playlist)
 	assert.NoError(t, err)
 
 	resultPlaylist, err := ReadPlaylist(filePath)
