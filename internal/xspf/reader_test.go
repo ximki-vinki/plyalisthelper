@@ -9,6 +9,8 @@ import (
 )
 
 func TestReadPlaylist(t *testing.T) {
+	title := "Test Playlist"
+	countTracks := 3
 	factory := NewTestFactory(t.Name())
 
 	trackPaths := factory.CreateTracksWithCommonPath()
@@ -20,9 +22,9 @@ func TestReadPlaylist(t *testing.T) {
 	resultPlaylist, err := ReadPlaylist(filePath)
 	assert.NoError(t, err)
 
-	assert.Equal(t, "Test Playlist", resultPlaylist.Title)
+	assert.Equal(t, title, resultPlaylist.Title)
 	assert.Equal(t, filePath, resultPlaylist.FilePath)
-	assert.Equal(t, 3, len(resultPlaylist.TracksDir))
+	assert.Equal(t, countTracks, len(resultPlaylist.TracksDir))
 
 	expectedWorkingDir := filepath.Join(factory.BaseDir, "music")
 	assert.Equal(t, expectedWorkingDir, resultPlaylist.WorkingDir)
