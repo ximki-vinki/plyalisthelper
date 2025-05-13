@@ -11,7 +11,3 @@ type Playlist struct {
 		Locations []string `xml:"track>location"`
 	} `xml:"trackList"`
 }
-
-func (playlist *Playlist) GetTrackLocations() []string {
-	return playlist.TrackList.Locations
-}

@@ -32,11 +32,11 @@ func ReadPlaylist(filePath string) (*models.Playlist, error) {
 		return nil, err
 	}
 
-	trackLocations := xspfPlaylist.GetTrackLocations()
+	trackLocations := xspfPlaylist.TrackList.Locations
 	workingDir := FindCommonPath(trackLocations)
 
-	tracks := make([]*models.Track, 0, len(xspfPlaylist.TrackList.Locations))
-	for _, location := range xspfPlaylist.TrackList.Locations {
+	tracks := make([]*models.Track, 0, len(trackLocations))
+	for _, location := range trackLocations {
 		// TODO потом добавить чтение метаданных из аудиофайлов
 		track := &models.Track{
 			FilePath: location,
