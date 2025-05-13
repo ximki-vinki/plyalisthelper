@@ -12,34 +12,77 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("Укажите путь к XSPF-файлу в качестве аргумента")
-		fmt.Println("Пример: go run cmd/main.go example.xspf")
+		printHelp()
 		return
 	}
 
-	filePath := os.Args[1]
+	// Выбор функциональности для тестирования
+	switch os.Args[1] {
+	case "workingdir":
+		// Тестирование изменения рабочей директории
+		testWorkingDir()
+	case "tracks":
+		// Тестирование работы с треками
+		testTracks()
+	default:
+		// Если команда не указана, используем первый аргумент как путь к файлу
+		filePath := os.Args[1]
+		playlist, err := xspf.ReadPlaylist(filePath)
+		if err != nil {
+			log.Fatalf("Ошибка при чтении файла: %v", err)
+		}
+
+		// Если рабочая директория не установлена и есть треки,
+		// пытаемся установить рабочую директорию из директории плейлиста
+		if playlist.WorkingDir == "" && len(playlist.Tracks) > 0 {
+			playlistDir := filepath.Dir(playlist.FilePath)
+			err = playlist.SetWorkingDir(playlistDir)
+			if err != nil {
+				// Если не удалось установить директорию плейлиста как рабочую,
+				// пробуем использовать директорию первого трека
+				if len(playlist.Tracks) > 0 {
+					trackDir := filepath.Dir(playlist.Tracks[0].FilePath)
+					err = playlist.SetWorkingDir(trackDir)
+					if err != nil {
+						fmt.Printf("Предупреждение: не удалось установить рабочую директорию: %v\n", err)
+					}
+				}
+			}
+		}
+
+		// Показываем информацию о плейлисте
+		printPlaylistInfo(playlist)
+	}
+}
+
+// printHelp выводит справку по использованию программы
+func printHelp() {
+	fmt.Println("Использование:")
+	fmt.Println("  go run cmd/main.go [команда] [аргументы]")
+	fmt.Println("")
+	fmt.Println("Доступные команды:")
+	fmt.Println("  workingdir   - Тестирование изменения рабочей директории")
+	fmt.Println("  tracks       - Тестирование работы с треками")
+	fmt.Println("")
+	fmt.Println("Примеры:")
+	fmt.Println("  go run cmd/main.go workingdir example.xspf")
+	fmt.Println("  go run cmd/main.go tracks example.xspf")
+	fmt.Println("  go run cmd/main.go example.xspf")
+}
+
+// testWorkingDir тестирует функциональность изменения рабочей директории плейлиста
+func testWorkingDir() {
+	if len(os.Args) < 3 {
+		fmt.Println("Укажите путь к XSPF-файлу в качестве аргумента")
+		fmt.Println("Пример: go run cmd/main.go workingdir example.xspf")
+		return
+	}
+
+	filePath := os.Args[2]
 
 	playlist, err := xspf.ReadPlaylist(filePath)
 	if err != nil {
 		log.Fatalf("Ошибка при чтении файла: %v", err)
-	}
-
-	// Если рабочая директория не установлена и есть треки,
-	// пытаемся установить рабочую директорию из директории плейлиста
-	if playlist.WorkingDir == "" && len(playlist.Tracks) > 0 {
-		playlistDir := filepath.Dir(playlist.FilePath)
-		err = playlist.SetWorkingDir(playlistDir)
-		if err != nil {
-			// Если не удалось установить директорию плейлиста как рабочую,
-			// пробуем использовать директорию первого трека
-			if len(playlist.Tracks) > 0 {
-				trackDir := filepath.Dir(playlist.Tracks[0].FilePath)
-				err = playlist.SetWorkingDir(trackDir)
-				if err != nil {
-					fmt.Printf("Предупреждение: не удалось установить рабочую директорию: %v\n", err)
-				}
-			}
-		}
 	}
 
 	// 1. Показываем текущую информацию о плейлисте
@@ -67,6 +110,73 @@ func main() {
 			fmt.Println("\n===== ИНФОРМАЦИЯ О ПЛЕЙЛИСТЕ ПОСЛЕ ВОЗВРАТА К ДИРЕКТОРИИ ПО УМОЛЧАНИЮ =====")
 			printPlaylistInfo(playlist)
 		}
+	}
+}
+
+// testTracks тестирует функциональность работы с треками плейлиста
+func testTracks() {
+	if len(os.Args) < 3 {
+		fmt.Println("Укажите путь к XSPF-файлу в качестве аргумента")
+		fmt.Println("Пример: go run cmd/main.go tracks example.xspf")
+		return
+	}
+
+	filePath := os.Args[2]
+
+	playlist, err := xspf.ReadPlaylist(filePath)
+	if err != nil {
+		log.Fatalf("Ошибка при чтении файла: %v", err)
+	}
+
+	fmt.Println("===== ИНФОРМАЦИЯ О ТРЕКАХ ПЛЕЙЛИСТА =====")
+
+	// Выводим информацию о каждом треке
+	fmt.Printf("Всего треков: %d\n\n", len(playlist.Tracks))
+
+	for i, track := range playlist.Tracks {
+		fmt.Printf("Трек #%d:\n", i+1)
+		fmt.Printf("  Имя файла: %s\n", track.GetFileName())
+		fmt.Printf("  Полный путь: %s\n", track.FilePath)
+
+		if track.Title != "" {
+			fmt.Printf("  Название: %s\n", track.Title)
+		}
+
+		if track.Artist != "" {
+			fmt.Printf("  Исполнитель: %s\n", track.Artist)
+		}
+
+		if track.Album != "" {
+			fmt.Printf("  Альбом: %s\n", track.Album)
+		}
+
+		// Получаем расширение файла
+		ext := filepath.Ext(track.FilePath)
+		fmt.Printf("  Формат: %s\n", ext)
+
+		// Получаем размер директории
+		dir := filepath.Dir(track.FilePath)
+		fmt.Printf("  Директория: %s\n", dir)
+
+		// Если есть рабочая директория, показываем относительный путь
+		if playlist.WorkingDir != models.NoCommonPathMessage {
+			relPath := track.GetRelativePath(playlist.WorkingDir)
+			fmt.Printf("  Относительный путь: %s\n", relPath)
+		}
+
+		fmt.Println()
+	}
+
+	// Статистика по форматам файлов
+	fmt.Println("===== СТАТИСТИКА ПО ФОРМАТАМ =====")
+	formats := make(map[string]int)
+	for _, track := range playlist.Tracks {
+		ext := filepath.Ext(track.FilePath)
+		formats[ext]++
+	}
+
+	for format, count := range formats {
+		fmt.Printf("%s: %d файлов\n", format, count)
 	}
 }
 
