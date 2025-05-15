@@ -12,8 +12,6 @@ import (
 type MetadataReader interface {
 	// ReadMetadata читает метаданные из файла
 	ReadMetadata(filePath string) (*models.Track, error)
-	// GetDuration возвращает длительность аудиофайла в секундах
-	GetDuration(filePath string) (float64, error)
 }
 
 // Ошибки, которые могут возникнуть при чтении метаданных
@@ -51,14 +49,4 @@ func ReadTrackMetadata(filePath string) (*models.Track, error) {
 	}
 
 	return reader.ReadMetadata(filePath)
-}
-
-// GetTrackDuration возвращает длительность аудиофайла в секундах
-func GetTrackDuration(filePath string) (float64, error) {
-	reader, err := NewReader(filePath)
-	if err != nil {
-		return 0, err
-	}
-
-	return reader.GetDuration(filePath)
 }
