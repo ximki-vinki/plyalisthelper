@@ -39,13 +39,23 @@ func NewReader(filePath string) (MetadataReader, error) {
 }
 
 func ReadTrackMetadata(filePath string) (*models.Track, error) {
+	track := &models.Track{
+		FilePath: filePath,
+	}
+
 	if _, err := os.Stat(filePath); os.IsNotExist(err) {
 		return nil, ErrFileNotFound
 	}
+
 	reader, err := NewReader(filePath)
 	if err != nil {
-		return nil, err
+		return track, nil
 	}
 
-	return reader.ReadMetadata(filePath)
+	trackWithMetadata, err := reader.ReadMetadata(filePath)
+	if err != nil {
+		return track, nil
+	}
+
+	return trackWithMetadata, nil
 }
