@@ -5,6 +5,7 @@ import (
 	"os"
 	"plyalisthelper/internal/metadata"
 	"plyalisthelper/internal/models"
+	"sync"
 )
 
 // ReadPlaylist reads an XSPF playlist file and returns a Playlist struct.
@@ -36,18 +37,36 @@ func ReadPlaylist(filePath string) (*models.Playlist, error) {
 	trackLocations := xspfPlaylist.TrackList.Locations
 	workingDir := FindCommonPath(trackLocations)
 
-	tracks := make([]*models.Track, 0, len(trackLocations))
-	for _, location := range trackLocations {
-		// Читаем метаданные из аудиофайла
-		track, err := metadata.ReadTrackMetadata(location)
-		if err != nil {
-			// Если произошла ошибка, создаем трек только с путем
-			track = &models.Track{
-				FilePath: location,
+	tracks := make([]*models.Track, len(trackLocations))
+
+	var wg sync.WaitGroup
+
+	maxConcurrent := 8
+	semaphore := make(chan struct{}, maxConcurrent)
+
+	for i, location := range trackLocations {
+		wg.Add(1)
+
+		go func(index int, filePath string) {
+			defer wg.Done()
+
+			semaphore <- struct{}{}
+			defer func() { <-semaphore }()
+
+			track, err := metadata.ReadTrackMetadata(filePath)
+
+			if err != nil {
+				track = &models.Track{
+					FilePath: filePath,
+				}
 			}
-		}
-		tracks = append(tracks, track)
+
+			tracks[index] = track
+
+		}(i, location)
 	}
+
+	wg.Wait()
 
 	playlist := &models.Playlist{
 		Title:      xspfPlaylist.Title,

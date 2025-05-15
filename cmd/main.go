@@ -105,8 +105,8 @@ func printHelp() {
 	fmt.Println("  metadata     - Тестирование чтения метаданных")
 	fmt.Println("")
 	fmt.Println("Примеры:")
-	fmt.Println("  go run cmd/main.go workingdir example.xspf")
-	fmt.Println("  go run cmd/main.go tracks example.xspf")
+	fmt.Println("  go run cmd/main.go workingdir /home/ximki-vinki/GolandProjects/plyalisthelper/test_data/5 stars.xspf")
+	fmt.Println("  go run cmd/main.go tracks /home/ximki-vinki/GolandProjects/plyalisthelper/test_data/5 stars.xspf")
 	fmt.Println("  go run cmd/main.go metadata /path/to/file.flac")
 	fmt.Println("  go run cmd/main.go example.xspf")
 }
@@ -223,9 +223,9 @@ func testTracks() {
 
 // printPlaylistInfo выводит информацию о плейлисте
 func printPlaylistInfo(playlist *models.Playlist) {
-	fmt.Println("Playlist Information:")
-	fmt.Printf("Title: %s\n", playlist.Title)
-	fmt.Printf("File Path: %s\n", playlist.FilePath)
+	fmt.Fprintln(os.Stderr, "Playlist Information:")
+	fmt.Fprintf(os.Stderr, "Title: %s\n", playlist.Title)
+	fmt.Fprintf(os.Stderr, "File Path: %s\n", playlist.FilePath)
 
 	if playlist.WorkingDir != models.NoCommonPathMessage {
 		fmt.Printf("Working Directory: %s\n", playlist.WorkingDir)
