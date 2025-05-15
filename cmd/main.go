@@ -83,19 +83,13 @@ func testMetadata() {
 		return
 	}
 
-	// Получаем длительность файла
-	duration, err := metadata.GetTrackDuration(filePath)
-	if err != nil {
-		fmt.Printf("Ошибка при получении длительности: %v\n", err)
-	}
-
 	// Выводим информацию о треке
 	fmt.Println("===== МЕТАДАННЫЕ ТРЕКА =====")
 	fmt.Printf("Файл: %s\n", filePath)
 	fmt.Printf("Название: %s\n", track.Title)
 	fmt.Printf("Исполнитель: %s\n", track.Artist)
 	fmt.Printf("Альбом: %s\n", track.Album)
-	fmt.Printf("Длительность: %.2f сек\n", duration)
+
 	fmt.Printf("Формат: %s\n", filepath.Ext(filePath))
 }
 

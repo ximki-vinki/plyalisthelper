@@ -2,25 +2,22 @@ package metadata
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 
 	"plyalisthelper/internal/models"
 )
 
-// MetadataReader интерфейс для чтения метаданных из аудиофайлов
 type MetadataReader interface {
-	// ReadMetadata читает метаданные из файла
 	ReadMetadata(filePath string) (*models.Track, error)
 }
 
-// Ошибки, которые могут возникнуть при чтении метаданных
 var (
 	ErrUnsupportedFormat = errors.New("неподдерживаемый формат файла")
 	ErrFileNotFound      = errors.New("файл не найден")
 )
 
-// NewReader создает новый обработчик метаданных в зависимости от расширения файла
 func NewReader(filePath string) (MetadataReader, error) {
 	ext := strings.ToLower(filepath.Ext(filePath))
 
@@ -41,8 +38,10 @@ func NewReader(filePath string) (MetadataReader, error) {
 	}
 }
 
-// ReadTrackMetadata читает метаданные из файла и возвращает трек
 func ReadTrackMetadata(filePath string) (*models.Track, error) {
+	if _, err := os.Stat(filePath); os.IsNotExist(err) {
+		return nil, ErrFileNotFound
+	}
 	reader, err := NewReader(filePath)
 	if err != nil {
 		return nil, err
