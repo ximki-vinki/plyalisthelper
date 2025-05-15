@@ -1,0 +1,152 @@
+#app {
+    height: 100vh;
+    text-align: center;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+#logo {
+    display: block;
+    width: 50%;
+    height: 50%;
+    margin: auto;
+    padding: 10% 0 0;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-origin: content-box;
+}
+
+.result {
+    height: 20px;
+    line-height: 20px;
+    margin: 1.5rem auto;
+}
+
+.input-box .btn {
+    width: 60px;
+    height: 30px;
+    line-height: 30px;
+    border-radius: 3px;
+    border: none;
+    margin: 0 0 0 20px;
+    padding: 0 8px;
+    cursor: pointer;
+}
+
+.button-container {
+    margin: 20px 0;
+}
+
+.primary-btn {
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 12px 24px;
+    font-size: 16px;
+    background-color: #4f46e5;
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.primary-btn:hover {
+    background-color: #4338ca;
+}
+
+.playlist-info {
+    margin-top: 30px;
+    text-align: left;
+    background-color: #f9fafb;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.playlist-info h2 {
+    margin-top: 0;
+    color: #111827;
+}
+
+.playlist-info p {
+    margin: 5px 0;
+    color: #4b5563;
+    font-size: 14px;
+}
+
+.tracks-list {
+    margin-top: 15px;
+    max-height: 400px;
+    overflow-y: auto;
+    border-top: 1px solid #e5e7eb;
+    padding-top: 10px;
+}
+
+.track-item {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.track-item:hover {
+    background-color: #f3f4f6;
+}
+
+.track-number {
+    width: 30px;
+    font-weight: bold;
+    color: #6b7280;
+}
+
+.track-info {
+    flex: 1;
+    text-align: left;
+}
+
+.track-title {
+    font-weight: bold;
+    color: #111827;
+}
+
+.track-artist {
+    color: #4b5563;
+    font-size: 14px;
+}
+
+.track-album {
+    color: #6b7280;
+    font-size: 13px;
+    font-style: italic;
+}
+
+.track-date {
+    color: #9ca3af;
+    font-size: 12px;
+}
+
+.input-box .btn:hover {
+    background-image: linear-gradient(to top, #cfd9df 0%, #e2ebf0 100%);
+    color: #333333;
+}
+
+.input-box .input {
+    border: none;
+    border-radius: 3px;
+    outline: none;
+    height: 30px;
+    line-height: 30px;
+    padding: 0 10px;
+    background-color: rgba(240, 240, 240, 1);
+    -webkit-font-smoothing: antialiased;
+}
+
+.input-box .input:hover {
+    border: none;
+    background-color: rgba(255, 255, 255, 1);
+}
+
+.input-box .input:focus {
+    border: none;
+    background-color: rgba(255, 255, 255, 1);
+}
