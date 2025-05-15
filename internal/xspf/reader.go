@@ -3,6 +3,7 @@ package xspf
 import (
 	"encoding/xml"
 	"os"
+	"plyalisthelper/internal/metadata"
 	"plyalisthelper/internal/models"
 )
 
@@ -37,9 +38,13 @@ func ReadPlaylist(filePath string) (*models.Playlist, error) {
 
 	tracks := make([]*models.Track, 0, len(trackLocations))
 	for _, location := range trackLocations {
-		// TODO потом добавить чтение метаданных из аудиофайлов
-		track := &models.Track{
-			FilePath: location,
+		// Читаем метаданные из аудиофайла
+		track, err := metadata.ReadTrackMetadata(location)
+		if err != nil {
+			// Если произошла ошибка, создаем трек только с путем
+			track = &models.Track{
+				FilePath: location,
+			}
 		}
 		tracks = append(tracks, track)
 	}

@@ -260,6 +260,12 @@ func printPlaylistInfo(playlist *models.Playlist) {
 		if track.Album != "" {
 			fmt.Printf("     Альбом: %s\n", track.Album)
 		}
+		if track.TrackNumber != "" {
+			fmt.Printf("     Номер трека: %s\n", track.TrackNumber)
+		}
+		if track.Date != "" {
+			fmt.Printf("     Дата: %s\n", track.Date)
+		}
 		if playlist.WorkingDir != models.NoCommonPathMessage {
 			fmt.Printf("     Относительный путь: %s\n", track.GetRelativePath(playlist.WorkingDir))
 		}
