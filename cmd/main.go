@@ -89,6 +89,8 @@ func testMetadata() {
 	fmt.Printf("Название: %s\n", track.Title)
 	fmt.Printf("Исполнитель: %s\n", track.Artist)
 	fmt.Printf("Альбом: %s\n", track.Album)
+	fmt.Printf("Номер трека: %s\n", track.TrackNumber)
+	fmt.Printf("Дата: %s\n", track.Date)
 
 	fmt.Printf("Формат: %s\n", filepath.Ext(filePath))
 }
