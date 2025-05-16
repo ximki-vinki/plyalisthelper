@@ -7,3 +7,7 @@ export function GetCurrentPlaylist():Promise<models.Playlist>;
 export function Greet(arg1:string):Promise<string>;
 
 export function OpenXSPFFile():Promise<models.Playlist>;
+
+export function SavePlaylist():Promise<void>;
+
+export function SelectWorkingDirectory():Promise<models.Playlist>;

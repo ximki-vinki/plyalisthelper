@@ -13,3 +13,11 @@ export function Greet(arg1) {
 export function OpenXSPFFile() {
   return window['go']['main']['App']['OpenXSPFFile']();
 }
+
+export function SavePlaylist() {
+  return window['go']['main']['App']['SavePlaylist']();
+}
+
+export function SelectWorkingDirectory() {
+  return window['go']['main']['App']['SelectWorkingDirectory']();
+}
