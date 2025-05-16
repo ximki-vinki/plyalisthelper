@@ -52,8 +52,13 @@ func (factory *TestFactory) CreatePlaylistWithFlacTrack(flacPath string) (string
 		Title:   "Test Playlist",
 	}
 
+	// Создаем трек
+	track := xspf.Track{
+		Location: flacPath,
+	}
+
 	// Добавляем трек в плейлист
-	playlist.TrackList.Locations = append(playlist.TrackList.Locations, flacPath)
+	playlist.Tracks = []xspf.Track{track}
 
 	// Создаем файл плейлиста
 	return factory.CreateXSPFFile(playlist)

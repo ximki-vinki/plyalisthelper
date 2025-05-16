@@ -61,7 +61,14 @@ func (factory *TestFactory) CreatePlaylist(trackPaths []string) Playlist {
 		Title:   title,
 	}
 
-	playlist.TrackList.Locations = append(playlist.TrackList.Locations, trackPaths...)
+	tracks := make([]Track, len(trackPaths))
+	for i, path := range trackPaths {
+		tracks[i] = Track{
+			Location: path,
+		}
+	}
+
+	playlist.Tracks = tracks
 
 	return playlist
 }

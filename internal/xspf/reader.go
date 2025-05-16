@@ -34,7 +34,11 @@ func ReadPlaylist(filePath string) (*models.Playlist, error) {
 		return nil, err
 	}
 
-	trackLocations := xspfPlaylist.TrackList.Locations
+	trackLocations := make([]string, len(xspfPlaylist.Tracks))
+	for i, track := range xspfPlaylist.Tracks {
+		trackLocations[i] = track.Location
+	}
+
 	workingDir := FindCommonPath(trackLocations)
 
 	tracks := make([]*models.Track, len(trackLocations))

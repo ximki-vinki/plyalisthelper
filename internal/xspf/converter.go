@@ -12,12 +12,15 @@ func CreatePlaylistFromModel(playlist *models.Playlist) Playlist {
 		Title:   playlist.Title,
 	}
 
-	locations := make([]string, len(playlist.Tracks))
+	tracks := make([]Track, len(playlist.Tracks))
 	for i, track := range playlist.Tracks {
-		locations[i] = track.FilePath
+		tracks[i] = Track{
+			Location: track.FilePath,
+		}
 	}
 
-	xspfPlaylist.TrackList.Locations = locations
+	xspfPlaylist.Tracks = tracks
+
 	return xspfPlaylist
 }
 
