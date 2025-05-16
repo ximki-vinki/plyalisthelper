@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"plyalisthelper/internal/logger"
 	"plyalisthelper/internal/metadata"
@@ -16,6 +17,16 @@ func main() {
 	if len(os.Args) < 2 {
 		printHelp()
 		return
+	}
+
+	// Создаем лог-файл с текущей датой в имени
+	logFileName := "playlist_log_" + time.Now().Format("2006-01-02_15-04-05") + ".log"
+	fileLogger, err := logger.NewFileLogger(logFileName)
+	if err != nil {
+		log.Printf("Ошибка создания лог-файла: %v", err)
+	} else {
+		defer fileLogger.Close()
+		log.Printf("Логи будут сохранены в файл: %s", logFileName)
 	}
 
 	// Выбор функциональности для тестирования
@@ -32,10 +43,36 @@ func main() {
 	default:
 		// Если команда не указана, используем первый аргумент как путь к файлу
 		filePath := os.Args[1]
-		playlist, err := xspf.ReadPlaylist(filePath)
+
+		// Создаем комбинированный логгер
+		combinedLogger := logger.NewCombinedLogger(fileLogger)
+
+		// Читаем плейлист с использованием логгера
+		playlist, err := readPlaylistWithLogging(filePath, combinedLogger)
 		if err != nil {
 			log.Fatalf("Ошибка при чтении файла: %v", err)
 		}
+
+		// Если рабочая директория не установлена и есть треки,
+		// пытаемся установить рабочую директорию из директории плейлиста
+		if playlist.WorkingDir == "" && len(playlist.Tracks) > 0 {
+			playlistDir := filepath.Dir(playlist.FilePath)
+			err = playlist.SetWorkingDir(playlistDir)
+			if err != nil {
+				// Если не удалось установить директорию плейлиста как рабочую,
+				// пробуем использовать директорию первого трека
+				if len(playlist.Tracks) > 0 {
+					trackDir := filepath.Dir(playlist.Tracks[0].FilePath)
+					err = playlist.SetWorkingDir(trackDir)
+					if err != nil {
+						fmt.Printf("Предупреждение: не удалось установить рабочую директорию: %v\n", err)
+					}
+				}
+			}
+		}
+
+		// Показываем информацию о плейлисте
+		printPlaylistInfo(playlist)
 
 		// Если рабочая директория не установлена и есть треки,
 		// пытаемся установить рабочую директорию из директории плейлиста
@@ -224,8 +261,53 @@ func testTracks() {
 }
 
 // printPlaylistInfo выводит информацию о плейлисте
+// readPlaylistWithLogging читает плейлист с использованием логгера
+func readPlaylistWithLogging(filePath string, log logger.Logger) (*models.Playlist, error) {
+	// Читаем плейлист
+	playlist, err := xspf.ReadPlaylist(filePath)
+	if err != nil {
+		log.Error("Ошибка при чтении плейлиста: " + err.Error())
+		return nil, err
+	}
+
+	// Добавляем логгер плейлиста в комбинированный логгер, если это CombinedLogger
+	if combinedLogger, ok := log.(*logger.CombinedLogger); ok {
+		playlistLogger := logger.NewPlaylistLogger(playlist)
+		combinedLogger.AddLogger(playlistLogger)
+	}
+
+	// Выводим информацию о логах
+	log.Info("Всего записей в логе плейлиста: " + fmt.Sprintf("%d", len(playlist.Logs)))
+
+	// Копируем все логи из плейлиста в файловый логгер
+	for _, logEntry := range playlist.Logs {
+		switch logEntry.Level {
+		case models.LogLevelInfo:
+			log.Info(logEntry.Message)
+		case models.LogLevelWarning:
+			log.Warning(logEntry.Message)
+		case models.LogLevelError:
+			log.Error(logEntry.Message)
+		}
+	}
+
+	// Выводим логи в консоль
+	fmt.Println("\n===== ЛОГИ ПЛЕЙЛИСТА =====")
+	for _, logStr := range playlist.GetLogsAsStrings() {
+		fmt.Println(logStr)
+	}
+
+	return playlist, nil
+}
+
 func printPlaylistInfo(playlist *models.Playlist) {
-	fmt.Fprintln(os.Stderr, "Playlist Information:")
+	// Сначала выводим логи
+	fmt.Println("\n===== ЛОГИ ПЛЕЙЛИСТА =====")
+	for _, logStr := range playlist.GetLogsAsStrings() {
+		fmt.Println(logStr)
+	}
+
+	fmt.Fprintln(os.Stderr, "\nPlaylist Information:")
 	fmt.Fprintf(os.Stderr, "Title: %s\n", playlist.Title)
 	fmt.Fprintf(os.Stderr, "File Path: %s\n", playlist.FilePath)
 
@@ -251,7 +333,14 @@ func printPlaylistInfo(playlist *models.Playlist) {
 	}
 
 	fmt.Printf("\nТреки (%d):\n", len(playlist.Tracks))
-	for i, track := range playlist.Tracks {
+	// Ограничиваем вывод первыми 10 треками
+	maxTracks := 10
+	if len(playlist.Tracks) < maxTracks {
+		maxTracks = len(playlist.Tracks)
+	}
+
+	for i := 0; i < maxTracks; i++ {
+		track := playlist.Tracks[i]
 		fmt.Printf("  %d. %s\n", i+1, track.GetFileName())
 		if track.Title != "" {
 			fmt.Printf("     Название: %s\n", track.Title)
@@ -271,5 +360,10 @@ func printPlaylistInfo(playlist *models.Playlist) {
 		if playlist.WorkingDir != models.NoCommonPathMessage {
 			fmt.Printf("     Относительный путь: %s\n", track.GetRelativePath(playlist.WorkingDir))
 		}
+	}
+
+	// Если треков больше, чем мы показали
+	if len(playlist.Tracks) > maxTracks {
+		fmt.Printf("\n... и еще %d треков (показаны только первые %d)\n", len(playlist.Tracks)-maxTracks, maxTracks)
 	}
 }
