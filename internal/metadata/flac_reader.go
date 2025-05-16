@@ -3,15 +3,22 @@ package metadata
 import (
 	"github.com/go-flac/flacvorbis"
 	"github.com/go-flac/go-flac"
+	"plyalisthelper/internal/logger"
 	"plyalisthelper/internal/models"
 )
 
 type FlacReader struct{}
 
-func (r *FlacReader) ReadMetadata(filePath string) (*models.Track, error) {
+func (r *FlacReader) ReadMetadata(filePath string, log logger.Logger) (*models.Track, error) {
+	if log == nil {
+		log = logger.GetNullLogger()
+	}
+
+	log.Info("Чтение FLAC файла: " + filePath)
 
 	file, err := flac.ParseFile(filePath)
 	if err != nil {
+		log.Error("Ошибка чтения FLAC файла: " + err.Error())
 		return nil, err
 	}
 
@@ -19,12 +26,19 @@ func (r *FlacReader) ReadMetadata(filePath string) (*models.Track, error) {
 		FilePath: filePath,
 	}
 
+	log.Info("Поиск метаданных в FLAC файле")
+	metadataFound := false
+
 	for _, meta := range file.Meta {
 		if meta.Type == flac.VorbisComment {
+			log.Info("Найдены Vorbis комментарии")
 			comments, err := flacvorbis.ParseFromMetaDataBlock(*meta)
 			if err != nil {
+				log.Warning("Ошибка разбора Vorbis комментариев: " + err.Error())
 				continue
 			}
+
+			metadataFound = true
 
 			titles, _ := comments.Get("TITLE")
 			if len(titles) > 0 {
@@ -53,6 +67,10 @@ func (r *FlacReader) ReadMetadata(filePath string) (*models.Track, error) {
 
 			break
 		}
+	}
+
+	if !metadataFound {
+		log.Warning("Метаданные не найдены в FLAC файле")
 	}
 
 	return track, nil

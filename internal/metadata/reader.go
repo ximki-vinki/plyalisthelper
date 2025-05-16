@@ -6,11 +6,12 @@ import (
 	"path/filepath"
 	"strings"
 
+	"plyalisthelper/internal/logger"
 	"plyalisthelper/internal/models"
 )
 
 type MetadataReader interface {
-	ReadMetadata(filePath string) (*models.Track, error)
+	ReadMetadata(filePath string, log logger.Logger) (*models.Track, error)
 }
 
 var (
@@ -38,24 +39,34 @@ func NewReader(filePath string) (MetadataReader, error) {
 	}
 }
 
-func ReadTrackMetadata(filePath string) (*models.Track, error) {
+func ReadTrackMetadata(filePath string, log logger.Logger) (*models.Track, error) {
+	if log == nil {
+		log = logger.GetNullLogger()
+	}
+
+	log.Info("Начало чтения метаданных: " + filePath)
+
 	track := &models.Track{
 		FilePath: filePath,
 	}
 
 	if _, err := os.Stat(filePath); os.IsNotExist(err) {
+		log.Error("Файл не найден: " + filePath)
 		return nil, ErrFileNotFound
 	}
 
 	reader, err := NewReader(filePath)
 	if err != nil {
+		log.Warning("Неподдерживаемый формат файла: " + filePath)
 		return track, nil
 	}
 
-	trackWithMetadata, err := reader.ReadMetadata(filePath)
+	trackWithMetadata, err := reader.ReadMetadata(filePath, log)
 	if err != nil {
+		log.Warning("Ошибка чтения метаданных: " + err.Error())
 		return track, nil
 	}
 
+	log.Info("Успешно прочитаны метаданные: " + filePath)
 	return trackWithMetadata, nil
 }

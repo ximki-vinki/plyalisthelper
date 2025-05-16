@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"plyalisthelper/internal/logger"
 	"plyalisthelper/internal/metadata"
 	"plyalisthelper/internal/models"
 	"plyalisthelper/internal/xspf"
@@ -76,8 +77,9 @@ func testMetadata() {
 		return
 	}
 
-	// Получаем метаданные из файла
-	track, err := metadata.ReadTrackMetadata(filePath)
+	// Получаем метаданные из файла, используя NullLogger, так как у нас нет плейлиста
+	nullLogger := logger.GetNullLogger()
+	track, err := metadata.ReadTrackMetadata(filePath, nullLogger)
 	if err != nil {
 		fmt.Printf("Ошибка при чтении метаданных: %v\n", err)
 		return

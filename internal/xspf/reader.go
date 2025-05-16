@@ -2,8 +2,10 @@ package xspf
 
 import (
 	"encoding/xml"
+	"fmt"
 	"net/url"
 	"os"
+	"plyalisthelper/internal/logger"
 	"plyalisthelper/internal/metadata"
 	"plyalisthelper/internal/models"
 	"sync"
@@ -18,13 +20,21 @@ import (
 //   - *models.Playlist: The parsed playlist.
 //   - error: An error if the file cannot be read or parsed.
 func ReadPlaylist(filePath string) (*models.Playlist, error) {
+	playlist := &models.Playlist{
+		FilePath: filePath,
+	}
+
+	playlist.AddLog(models.LogLevelInfo, "Начало чтения плейлиста: "+filePath)
+
 	_, err := os.Stat(filePath)
 	if os.IsNotExist(err) {
+		playlist.AddLog(models.LogLevelError, "Файл не найден: "+filePath)
 		return nil, err
 	}
 
 	dataPlaylist, err := os.ReadFile(filePath)
 	if err != nil {
+		playlist.AddLog(models.LogLevelError, "Ошибка чтения файла: "+err.Error())
 		return nil, err
 	}
 
@@ -32,10 +42,12 @@ func ReadPlaylist(filePath string) (*models.Playlist, error) {
 
 	err = xml.Unmarshal(dataPlaylist, &xspfPlaylist)
 	if err != nil {
+		playlist.AddLog(models.LogLevelError, "Ошибка разбора XML: "+err.Error())
 		return nil, err
 	}
 
-	// Извлекаем пути к файлам из треков
+	playlist.AddLog(models.LogLevelInfo, "XML успешно разобран, найдено треков: "+fmt.Sprintf("%d", len(xspfPlaylist.Tracks)))
+
 	trackLocations := make([]string, len(xspfPlaylist.Tracks))
 	for i, track := range xspfPlaylist.Tracks {
 		trackLocations[i], _ = url.QueryUnescape(track.Location)
@@ -59,7 +71,11 @@ func ReadPlaylist(filePath string) (*models.Playlist, error) {
 			semaphore <- struct{}{}
 			defer func() { <-semaphore }()
 
-			track, err := metadata.ReadTrackMetadata(filePath)
+			// Создаем логгер для плейлиста
+			playlistLogger := logger.NewPlaylistLogger(playlist)
+
+			// Вызываем функцию чтения метаданных с логгером
+			track, err := metadata.ReadTrackMetadata(filePath, playlistLogger)
 
 			if err != nil {
 				track = &models.Track{
@@ -74,12 +90,11 @@ func ReadPlaylist(filePath string) (*models.Playlist, error) {
 
 	wg.Wait()
 
-	playlist := &models.Playlist{
-		Title:      xspfPlaylist.Title,
-		FilePath:   filePath,
-		Tracks:     tracks,
-		WorkingDir: workingDir,
-	}
+	playlist.Title = xspfPlaylist.Title
+	playlist.Tracks = tracks
+	playlist.WorkingDir = workingDir
+
+	playlist.AddLog(models.LogLevelInfo, "Плейлист успешно загружен, треков: "+fmt.Sprintf("%d", len(tracks)))
 
 	return playlist, nil
 }
