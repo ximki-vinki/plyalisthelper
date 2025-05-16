@@ -45,7 +45,7 @@ func ReadPlaylist(filePath string) (*models.Playlist, error) {
 
 	var wg sync.WaitGroup
 
-	maxConcurrent := 8
+	maxConcurrent := 2
 	semaphore := make(chan struct{}, maxConcurrent)
 
 	for i, location := range trackLocations {
