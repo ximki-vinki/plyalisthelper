@@ -2,6 +2,7 @@ package xspf
 
 import (
 	"encoding/xml"
+	"net/url"
 	"plyalisthelper/internal/models"
 )
 
@@ -15,7 +16,7 @@ func CreatePlaylistFromModel(playlist *models.Playlist) Playlist {
 	tracks := make([]Track, len(playlist.Tracks))
 	for i, track := range playlist.Tracks {
 		tracks[i] = Track{
-			Location: track.FilePath,
+			Location: url.QueryEscape(track.FilePath),
 		}
 	}
 

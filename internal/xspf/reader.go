@@ -2,6 +2,7 @@ package xspf
 
 import (
 	"encoding/xml"
+	"net/url"
 	"os"
 	"plyalisthelper/internal/metadata"
 	"plyalisthelper/internal/models"
@@ -34,9 +35,10 @@ func ReadPlaylist(filePath string) (*models.Playlist, error) {
 		return nil, err
 	}
 
+	// Извлекаем пути к файлам из треков
 	trackLocations := make([]string, len(xspfPlaylist.Tracks))
 	for i, track := range xspfPlaylist.Tracks {
-		trackLocations[i] = track.Location
+		trackLocations[i], _ = url.QueryUnescape(track.Location)
 	}
 
 	workingDir := FindCommonPath(trackLocations)
@@ -45,7 +47,7 @@ func ReadPlaylist(filePath string) (*models.Playlist, error) {
 
 	var wg sync.WaitGroup
 
-	maxConcurrent := 2
+	maxConcurrent := 1
 	semaphore := make(chan struct{}, maxConcurrent)
 
 	for i, location := range trackLocations {
