@@ -2,6 +2,7 @@ package xspf
 
 import (
 	"path/filepath"
+	"plyalisthelper/internal/logger"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,8 +19,9 @@ func TestReadPlaylist(t *testing.T) {
 
 	filePath, err := factory.CreateXSPFFile(playlist)
 	assert.NoError(t, err)
+	nullLogger := logger.GetNullLogger()
 
-	resultPlaylist, err := ReadPlaylist(filePath)
+	resultPlaylist, err := ReadPlaylist(filePath, nullLogger)
 	assert.NoError(t, err)
 
 	assert.Equal(t, title, resultPlaylist.Title)
@@ -31,7 +33,9 @@ func TestReadPlaylist(t *testing.T) {
 }
 
 func TestReadPlaylist_FileNotFound(t *testing.T) {
-	_, err := ReadPlaylist("/path/to/nonexistent/file.xspf")
+	nullLogger := logger.GetNullLogger()
+
+	_, err := ReadPlaylist("/path/to/nonexistent/file.xspf", nullLogger)
 	assert.Error(t, err)
 }
 
@@ -43,8 +47,9 @@ func TestReadPlaylist_WithDifferentPaths(t *testing.T) {
 
 	filePath, err := factory.CreateXSPFFile(playlist)
 	assert.NoError(t, err)
+	nullLogger := logger.GetNullLogger()
 
-	resultPlaylist, err := ReadPlaylist(filePath)
+	resultPlaylist, err := ReadPlaylist(filePath, nullLogger)
 	assert.NoError(t, err)
 
 	assert.Equal(t, models.NoCommonPathMessage, resultPlaylist.WorkingDir)
