@@ -31,13 +31,12 @@ func main() {
 
 		consoleObserver := &logger.ConsoleObserver{}
 
-		// Создаем PlaylistLogger
-		playlistLogger := logger.NewPlaylistLogger(&models.Playlist{})
+		playlist := &models.Playlist{}
+		playlistLogger := logger.NewPlaylistLogger(playlist)
 
-		// Устанавливаем Observer для PlaylistLogger
-		playlistLoggerWithObserver := logger.WithObserver(playlistLogger, consoleObserver)
+		playlistLogger.AddObserver(consoleObserver)
 
-		playlist, err := xspf.ReadPlaylist(filePath, playlistLoggerWithObserver)
+		playlist, err := xspf.ReadPlaylist(filePath, playlistLogger)
 
 		if err != nil {
 			fmt.Println("Ошибка:", err)

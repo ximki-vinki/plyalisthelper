@@ -1,31 +1,10 @@
-export namespace logger {
-	
-	export class LogStats {
-	    total: number;
-	    completed: number;
-	    failed: number;
-	
-	    static createFrom(source: any = {}) {
-	        return new LogStats(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.total = source["total"];
-	        this.completed = source["completed"];
-	        this.failed = source["failed"];
-	    }
-	}
-
-}
-
 export namespace models {
 	
 	export class LogEntry {
 	    // Go type: time
-	    Timestamp: any;
-	    Level: string;
-	    Message: string;
+	    timestamp: any;
+	    level: string;
+	    message: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new LogEntry(source);
@@ -33,9 +12,9 @@ export namespace models {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.Timestamp = this.convertValues(source["Timestamp"], null);
-	        this.Level = source["Level"];
-	        this.Message = source["Message"];
+	        this.timestamp = this.convertValues(source["timestamp"], null);
+	        this.level = source["level"];
+	        this.message = source["message"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -84,6 +63,7 @@ export namespace models {
 	    FilePath: string;
 	    WorkingDir: string;
 	    Logs: LogEntry[];
+	    Observer: any;
 	
 	    static createFrom(source: any = {}) {
 	        return new Playlist(source);
@@ -96,6 +76,7 @@ export namespace models {
 	        this.FilePath = source["FilePath"];
 	        this.WorkingDir = source["WorkingDir"];
 	        this.Logs = this.convertValues(source["Logs"], LogEntry);
+	        this.Observer = source["Observer"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

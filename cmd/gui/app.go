@@ -15,6 +15,7 @@ import (
 type App struct {
 	ctx             context.Context
 	currentPlaylist *models.Playlist
+	logger          logger.Logger
 }
 
 // NewApp creates a new App application struct
@@ -27,6 +28,15 @@ func NewApp() *App {
 // so we can call the runtime methods
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+
+	playlist := &models.Playlist{}
+	playlistLogger := logger.NewPlaylistLogger(playlist)
+
+	guiObserver := logger.NewGUIObserver(a.ctx)
+
+	playlistLogger.AddObserver(guiObserver)
+
+	a.logger = playlistLogger
 }
 
 // Greet returns a greeting for the given name
@@ -46,11 +56,24 @@ func (a *App) OpenXSPFFile() (*models.Playlist, error) {
 			},
 		},
 	})
-	nullLogger := logger.GetNullLogger()
-	playlist, _ := xspf.ReadPlaylist(filePath, nullLogger)
+
+	// Проверяем, был ли выбран файл
+	if filePath == "" {
+		a.logger.Info("Отменено открытие XSPF файла")
+		return nil, nil // Или можно вернуть ошибку, если открытие файла обязательно
+	}
+
+	// Используем логгер приложения для чтения плейлиста
+	playlist, err := xspf.ReadPlaylist(filePath, a.logger)
+	if err != nil {
+		a.logger.Error(fmt.Sprintf("Ошибка при чтении XSPF файла: %s", err))
+		return nil, err
+	}
 
 	// Сохраняем текущий плейлист
 	a.currentPlaylist = playlist
+
+	a.logger.Info(fmt.Sprintf("XSPF файл успешно открыт: %s", filePath))
 
 	return playlist, nil
 }
@@ -113,4 +136,25 @@ func (a *App) SavePlaylist() error {
 	}
 
 	return nil
+}
+
+// LogInfo добавляет информационное сообщение в лог
+func (a *App) LogInfo(message string) {
+	if a.logger != nil {
+		a.logger.Info(message)
+	}
+}
+
+// LogWarning добавляет предупреждение в лог
+func (a *App) LogWarning(message string) {
+	if a.logger != nil {
+		a.logger.Warning(message)
+	}
+}
+
+// LogError добавляет сообщение об ошибке в лог
+func (a *App) LogError(message string) {
+	if a.logger != nil {
+		a.logger.Error(message)
+	}
 }
