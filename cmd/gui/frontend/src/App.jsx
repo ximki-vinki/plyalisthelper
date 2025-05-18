@@ -1,35 +1,76 @@
-import {useState} from 'react';
+import {useState, useEffect} from 'react';
 import './App.css';
-import {OpenXSPFFile, SelectWorkingDirectory, SavePlaylist} from "../wailsjs/go/main/App";
+import {OpenXSPFFile, SelectWorkingDirectory, SavePlaylist, GetLogEntries, GetLogStats} from "../wailsjs/go/main/App";
+import * as runtime from "../wailsjs/runtime/runtime";
 
 function App() {
     const [status, setStatus] = useState("Выберите XSPF плейлист для начала работы");
     const [playlist, setPlaylist] = useState(null);
     const [tracks, setTracks] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [logs, setLogs] = useState([]);
+    const [logStats, setLogStats] = useState({ total: 0, completed: 0, failed: 0 });
+    
+    // Функция для настройки подписок на события логирования
+    function setupEventListeners() {
+        // Сначала отписываемся от всех событий, чтобы избежать дублирования
+        runtime.EventsOff("log_entry");
+        runtime.EventsOff("log_stats");
+        
+        // Подписка на новые логи
+        runtime.EventsOn("log_entry", (entry) => {
+            console.log("Received log entry:", entry);
+            setLogs(prevLogs => [...prevLogs, entry]);
+        });
+        
+        // Подписка на обновление статистики
+        runtime.EventsOn("log_stats", (stats) => {
+            console.log("Received log stats:", stats);
+            setLogStats(stats);
+        });
+    }
+    
+    // Подписываемся на события логирования при загрузке компонента
+    useEffect(() => {
+        setupEventListeners();
+        
+        // Отписываемся при размонтировании компонента
+        return () => {
+            runtime.EventsOff("log_entry");
+            runtime.EventsOff("log_stats");
+        };
+    }, []);
     
     // Функция для открытия XSPF файла
     function openXSPFFile() {
+        // Убедимся, что подписки на события активны перед началом загрузки
+        setupEventListeners();
+        
         setStatus("Открывается диалог выбора файла...");
         setLoading(true);
+        // Очищаем логи перед загрузкой
+        setLogs([]);
         
-        OpenXSPFFile()
-            .then((result) => {
-                if (result) {
-                    setPlaylist(result);
-                    setTracks(result.Tracks || []);
-                    setStatus(`Плейлист "${result.Title}" загружен. Треков: ${result.Tracks ? result.Tracks.length : 0}`);
-                } else {
-                    setStatus("Выбор файла отменен");
-                }
-            })
-            .catch((err) => {
-                console.error(err);
-                setStatus(`Ошибка при открытии файла: ${err.message || err}`);
-            })
-            .finally(() => {
-                setLoading(false);
-            });
+        // Небольшая задержка, чтобы подписки точно успели активироваться
+        setTimeout(() => {
+            OpenXSPFFile()
+                .then((result) => {
+                    if (result) {
+                        setPlaylist(result);
+                        setTracks(result.Tracks || []);
+                        setStatus(`Плейлист "${result.Title}" загружен. Треков: ${result.Tracks ? result.Tracks.length : 0}`);
+                    } else {
+                        setStatus("Выбор файла отменен");
+                    }
+                })
+                .catch((err) => {
+                    console.error(err);
+                    setStatus(`Ошибка при открытии файла: ${err.message || err}`);
+                })
+                .finally(() => {
+                    setLoading(false);
+                });
+        }, 100);
     }
     
     // Функция для выбора рабочей директории
@@ -155,7 +196,26 @@ function App() {
             
             {loading && (
                 <div className="loading-overlay">
-                    <div className="loading-spinner"></div>
+                    <div className="loading-container">
+                        <div className="loading-spinner"></div>
+                        <div className="loading-logs">
+                            <h3>Загрузка плейлиста...</h3>
+                            <div className="log-stats">
+                                <div>Всего: {logStats.Total}</div>
+                                <div>Успешно: {logStats.Completed}</div>
+                                <div>Ошибок: {logStats.Failed}</div>
+                            </div>
+                            <div className="log-entries">
+                                {logs.map((log, index) => (
+                                    <div key={index} className={`log-entry log-${log.Level.toLowerCase()}`}>
+                                        <span className="log-time">{new Date(log.Timestamp).toLocaleTimeString()}</span>
+                                        <span className="log-level">[{log.Level}]</span>
+                                        <span className="log-message">{log.Message}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

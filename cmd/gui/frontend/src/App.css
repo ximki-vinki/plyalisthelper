@@ -132,20 +132,120 @@ body {
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(0, 0, 0, 0.7);
+    background-color: rgba(0, 0, 0, 0.85);
     display: flex;
     justify-content: center;
     align-items: center;
     z-index: 1000;
 }
 
+.loading-container {
+    background-color: rgba(30, 41, 59, 0.95);
+    border-radius: 8px;
+    padding: 20px;
+    width: 80%;
+    max-width: 700px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
 .loading-spinner {
-    width: 50px;
-    height: 50px;
-    border: 5px solid rgba(255, 255, 255, 0.3);
+    width: 40px;
+    height: 40px;
+    border: 4px solid rgba(255, 255, 255, 0.3);
     border-radius: 50%;
     border-top-color: #4299e1;
     animation: spin 1s ease-in-out infinite;
+    margin: 0 auto 20px;
+}
+
+.loading-logs {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.loading-logs h3 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    color: #ffffff;
+    text-align: center;
+}
+
+.log-stats {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 15px;
+    padding: 10px;
+    background-color: rgba(20, 30, 48, 0.7);
+    border-radius: 5px;
+    font-size: 0.9rem;
+}
+
+.log-entries {
+    overflow-y: auto;
+    max-height: 50vh;
+    background-color: rgba(15, 23, 42, 0.7);
+    border-radius: 5px;
+    padding: 10px;
+    text-align: left;
+    font-family: monospace;
+    font-size: 0.9rem;
+}
+
+.log-entry {
+    padding: 4px 8px;
+    margin-bottom: 4px;
+    border-radius: 3px;
+    display: flex;
+    align-items: flex-start;
+}
+
+.log-entry:last-child {
+    margin-bottom: 0;
+}
+
+.log-time {
+    color: #a0aec0;
+    margin-right: 8px;
+    white-space: nowrap;
+}
+
+.log-level {
+    font-weight: bold;
+    margin-right: 8px;
+    white-space: nowrap;
+}
+
+.log-message {
+    flex: 1;
+    word-break: break-word;
+}
+
+.log-info {
+    background-color: rgba(66, 153, 225, 0.1);
+}
+
+.log-info .log-level {
+    color: #4299e1;
+}
+
+.log-warning {
+    background-color: rgba(237, 137, 54, 0.1);
+}
+
+.log-warning .log-level {
+    color: #ed8936;
+}
+
+.log-error {
+    background-color: rgba(245, 101, 101, 0.1);
+}
+
+.log-error .log-level {
+    color: #f56565;
 }
 
 @keyframes spin {

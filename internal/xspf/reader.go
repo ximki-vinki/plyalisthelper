@@ -8,18 +8,18 @@ import (
 	"plyalisthelper/internal/logger"
 	"plyalisthelper/internal/metadata"
 	"plyalisthelper/internal/models"
-	"sync"
 )
 
 // ReadPlaylist reads an XSPF playlist file and returns a Playlist struct.
 //
 // Parameters:
 //   - filePath: Path to the XSPF file.
+//   - log: Logger to use for logging. If nil, a new logger will be created.
 //
 // Returns:
 //   - *models.Playlist: The parsed playlist.
 //   - error: An error if the file cannot be read or parsed.
-func ReadPlaylist(filePath string) (*models.Playlist, error) {
+func ReadPlaylist(filePath string, log ...logger.Logger) (*models.Playlist, error) {
 	playlist := &models.Playlist{
 		FilePath: filePath,
 	}
@@ -57,38 +57,39 @@ func ReadPlaylist(filePath string) (*models.Playlist, error) {
 
 	tracks := make([]*models.Track, len(trackLocations))
 
-	var wg sync.WaitGroup
-
-	maxConcurrent := 1
-	semaphore := make(chan struct{}, maxConcurrent)
-
-	for i, location := range trackLocations {
-		wg.Add(1)
-
-		go func(index int, filePath string) {
-			defer wg.Done()
-
-			semaphore <- struct{}{}
-			defer func() { <-semaphore }()
-
-			// Создаем логгер для плейлиста
-			playlistLogger := logger.NewPlaylistLogger(playlist)
-
-			// Вызываем функцию чтения метаданных с логгером
-			track, err := metadata.ReadTrackMetadata(filePath, playlistLogger)
-
-			if err != nil {
-				track = &models.Track{
-					FilePath: filePath,
-				}
-			}
-
-			tracks[index] = track
-
-		}(i, location)
+	// Определяем логгер для использования
+	var externalLogger logger.Logger
+	if len(log) > 0 && log[0] != nil {
+		externalLogger = log[0]
 	}
 
-	wg.Wait()
+	// Всегда создаем логгер плейлиста для записи логов в сам плейлист
+	playlistLogger := logger.NewPlaylistLogger(playlist)
+
+	// Если есть внешний логгер, создаем комбинированный логгер
+	var trackLogger logger.Logger
+	if externalLogger != nil {
+		trackLogger = logger.NewCombinedLogger(playlistLogger, externalLogger)
+	} else {
+		trackLogger = playlistLogger
+	}
+
+	for i, location := range trackLocations {
+		playlist.AddLog(models.LogLevelInfo, fmt.Sprintf("Чтение трека %d из %d: %s", i+1, len(trackLocations), location))
+
+		track, err := metadata.ReadTrackMetadata(location, trackLogger)
+
+		if err != nil {
+			playlist.AddLog(models.LogLevelError, fmt.Sprintf("Ошибка чтения метаданных трека: %s", err.Error()))
+			track = &models.Track{
+				FilePath: location,
+			}
+		} else {
+			playlist.AddLog(models.LogLevelInfo, fmt.Sprintf("Успешно прочитан трек: %s - %s", track.Artist, track.Title))
+		}
+
+		tracks[i] = track
+	}
 
 	playlist.Title = xspfPlaylist.Title
 	playlist.Tracks = tracks

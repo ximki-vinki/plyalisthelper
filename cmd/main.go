@@ -40,12 +40,28 @@ func main() {
 	case "metadata":
 		// Тестирование чтения метаданных
 		testMetadata()
+	case "metadata-observer":
+		// Тестирование чтения плейлиста с использованием обсервера
+		testPlaylistWithObserver()
 	default:
 		// Если команда не указана, используем первый аргумент как путь к файлу
 		filePath := os.Args[1]
 
+		// Создаем обсервер для логирования в терминал
+		terminalObserver := logger.NewUniversalObserver(
+			nil,  // Не нужен обработчик для новых логов
+			nil,  // Не нужен обработчик для обновления статистики
+			true, // Включаем вывод в консоль
+		)
+
+		// Создаем обсервабл логгер
+		observableLogger := logger.NewObservableLogger()
+
+		// Добавляем обсервер к логгеру
+		observableLogger.AddObserver(terminalObserver)
+
 		// Создаем комбинированный логгер
-		combinedLogger := logger.NewCombinedLogger(fileLogger)
+		combinedLogger := logger.NewCombinedLogger(fileLogger, observableLogger)
 
 		// Читаем плейлист с использованием логгера
 		playlist, err := readPlaylistWithLogging(filePath, combinedLogger)
@@ -139,14 +155,16 @@ func printHelp() {
 	fmt.Println("  go run cmd/main.go [команда] [аргументы]")
 	fmt.Println("")
 	fmt.Println("Доступные команды:")
-	fmt.Println("  workingdir   - Тестирование изменения рабочей директории")
-	fmt.Println("  tracks       - Тестирование работы с треками")
-	fmt.Println("  metadata     - Тестирование чтения метаданных")
+	fmt.Println("  workingdir       - Тестирование изменения рабочей директории")
+	fmt.Println("  tracks           - Тестирование работы с треками")
+	fmt.Println("  metadata         - Тестирование чтения метаданных")
+	fmt.Println("  metadata-observer - Тестирование чтения плейлиста с использованием обсервера")
 	fmt.Println("")
 	fmt.Println("Примеры:")
 	fmt.Println("  go run cmd/main.go workingdir /home/ximki-vinki/GolandProjects/plyalisthelper/test_data/5 stars.xspf")
 	fmt.Println("  go run cmd/main.go tracks /home/ximki-vinki/GolandProjects/plyalisthelper/test_data/5 stars.xspf")
 	fmt.Println("  go run cmd/main.go metadata /path/to/file.flac")
+	fmt.Println("  go run cmd/main.go metadata-observer test_playlist.xspf")
 	fmt.Println("  go run cmd/main.go example.xspf")
 }
 
@@ -260,7 +278,6 @@ func testTracks() {
 	}
 }
 
-// printPlaylistInfo выводит информацию о плейлисте
 // readPlaylistWithLogging читает плейлист с использованием логгера
 func readPlaylistWithLogging(filePath string, log logger.Logger) (*models.Playlist, error) {
 	// Читаем плейлист
@@ -274,6 +291,20 @@ func readPlaylistWithLogging(filePath string, log logger.Logger) (*models.Playli
 	if combinedLogger, ok := log.(*logger.CombinedLogger); ok {
 		playlistLogger := logger.NewPlaylistLogger(playlist)
 		combinedLogger.AddLogger(playlistLogger)
+	}
+
+	// Если это ObservableLogger, добавляем логи плейлиста в него
+	if observableLogger, ok := log.(*logger.ObservableLogger); ok {
+		for _, logEntry := range playlist.Logs {
+			switch logEntry.Level {
+			case models.LogLevelInfo:
+				observableLogger.Info(logEntry.Message)
+			case models.LogLevelWarning:
+				observableLogger.Warning(logEntry.Message)
+			case models.LogLevelError:
+				observableLogger.Error(logEntry.Message)
+			}
+		}
 	}
 
 	// Выводим информацию о логах
@@ -365,5 +396,145 @@ func printPlaylistInfo(playlist *models.Playlist) {
 	// Если треков больше, чем мы показали
 	if len(playlist.Tracks) > maxTracks {
 		fmt.Printf("\n... и еще %d треков (показаны только первые %d)\n", len(playlist.Tracks)-maxTracks, maxTracks)
+	}
+}
+
+// testMetadataWithObserver тестирует чтение метаданных с использованием обсервера
+func testMetadataWithObserver() {
+	if len(os.Args) < 3 {
+		fmt.Println("Укажите путь к аудиофайлу в качестве аргумента")
+		return
+	}
+
+	filePath := os.Args[2]
+
+	// Проверяем существование файла
+	if _, err := os.Stat(filePath); os.IsNotExist(err) {
+		fmt.Printf("Файл не найден: %s\n", filePath)
+		return
+	}
+
+	// Создаем обсервабл логгер
+	observableLogger := logger.NewObservableLogger()
+
+	// Создаем универсальный обсервер для терминала
+	terminalObserver := logger.NewUniversalObserver(
+		nil,  // Не нужен обработчик для новых логов
+		nil,  // Не нужен обработчик для обновления статистики
+		true, // Включаем вывод в консоль
+	)
+
+	// Добавляем обсервер к логгеру
+	observableLogger.AddObserver(terminalObserver)
+
+	// Логируем начало процесса
+	observableLogger.Info(fmt.Sprintf("Начинаем чтение метаданных из файла: %s", filePath))
+
+	// Читаем метаданные
+	track, err := metadata.ReadTrackMetadata(filePath, observableLogger)
+	if err != nil {
+		observableLogger.Error(fmt.Sprintf("Ошибка при чтении метаданных: %v", err))
+		return
+	}
+
+	// Логируем успешное чтение метаданных
+	observableLogger.Info("Метаданные успешно прочитаны")
+
+	// Логируем только основные метаданные, без вывода всех данных о треке
+	if track.Title != "" {
+		observableLogger.Info(fmt.Sprintf("Название: %s", track.Title))
+	}
+	if track.Artist != "" {
+		observableLogger.Info(fmt.Sprintf("Исполнитель: %s", track.Artist))
+	}
+	if track.Album != "" {
+		observableLogger.Info(fmt.Sprintf("Альбом: %s", track.Album))
+	}
+
+	// Выводим статистику логов
+	stats := observableLogger.GetStats()
+	fmt.Println("\nСтатистика логов:")
+	fmt.Printf("Всего записей: %d\n", stats.Total)
+	fmt.Printf("Успешных операций: %d\n", stats.Completed)
+	fmt.Printf("Ошибок: %d\n", stats.Failed)
+
+	// Сохраняем логи в файл
+	logFileName := "metadata_log_" + time.Now().Format("2006-01-02_15-04-05") + ".log"
+	err = observableLogger.SaveLogsToFile(logFileName)
+	if err != nil {
+		fmt.Printf("Ошибка при сохранении логов в файл: %v\n", err)
+	} else {
+		fmt.Printf("Логи сохранены в файл: %s\n", logFileName)
+	}
+}
+
+// testPlaylistWithObserver тестирует чтение плейлиста с использованием обсервера
+func testPlaylistWithObserver() {
+	if len(os.Args) < 3 {
+		fmt.Println("Укажите путь к XSPF-файлу в качестве аргумента")
+		fmt.Println("Пример: go run cmd/main.go metadata-observer test_playlist.xspf")
+		return
+	}
+
+	filePath := os.Args[2]
+
+	// Проверяем существование файла
+	if _, err := os.Stat(filePath); os.IsNotExist(err) {
+		fmt.Printf("Файл не найден: %s\n", filePath)
+		return
+	}
+
+	// Создаем обсервабл логгер
+	observableLogger := logger.NewObservableLogger()
+
+	// Создаем универсальный обсервер для терминала
+	terminalObserver := logger.NewUniversalObserver(
+		nil,  // Не нужен обработчик для новых логов
+		nil,  // Не нужен обработчик для обновления статистики
+		true, // Включаем вывод в консоль
+	)
+
+	// Добавляем обсервер к логгеру
+	observableLogger.AddObserver(terminalObserver)
+
+	// Логируем начало процесса
+	observableLogger.Info(fmt.Sprintf("Начинаем чтение плейлиста из файла: %s", filePath))
+
+	// Читаем плейлист с использованием нашего логгера
+	playlist, err := xspf.ReadPlaylist(filePath, observableLogger)
+	if err != nil {
+		observableLogger.Error(fmt.Sprintf("Ошибка при чтении плейлиста: %v", err))
+		return
+	}
+
+	// Добавляем логи из плейлиста в наш логгер
+	for _, entry := range playlist.Logs {
+		switch entry.Level {
+		case models.LogLevelInfo:
+			observableLogger.Info(entry.Message)
+		case models.LogLevelWarning:
+			observableLogger.Warning(entry.Message)
+		case models.LogLevelError:
+			observableLogger.Error(entry.Message)
+		}
+	}
+
+	// Логируем информацию о плейлисте
+	observableLogger.Info(fmt.Sprintf("Плейлист успешно загружен: %s (%d треков)", playlist.Title, len(playlist.Tracks)))
+
+	// Выводим статистику логов
+	stats := observableLogger.GetStats()
+	fmt.Println("\nСтатистика логов:")
+	fmt.Printf("Всего записей: %d\n", stats.Total)
+	fmt.Printf("Успешных операций: %d\n", stats.Completed)
+	fmt.Printf("Ошибок: %d\n", stats.Failed)
+
+	// Сохраняем логи в файл
+	logFileName := "playlist_log_" + time.Now().Format("2006-01-02_15-04-05") + ".log"
+	err = observableLogger.SaveLogsToFile(logFileName)
+	if err != nil {
+		fmt.Printf("Ошибка при сохранении логов в файл: %v\n", err)
+	} else {
+		fmt.Printf("Логи сохранены в файл: %s\n", logFileName)
 	}
 }
