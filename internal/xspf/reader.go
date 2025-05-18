@@ -19,22 +19,20 @@ import (
 // Returns:
 //   - *models.Playlist: The parsed playlist.
 //   - error: An error if the file cannot be read or parsed.
-func ReadPlaylist(filePath string, log ...logger.Logger) (*models.Playlist, error) {
-	playlist := &models.Playlist{
-		FilePath: filePath,
-	}
+func ReadPlaylist(filePath string, log logger.Logger) (*models.Playlist, error) {
+	playlist := models.NewPlaylist(filePath)
 
-	playlist.AddLog(models.LogLevelInfo, "Начало чтения плейлиста: "+filePath)
+	log.Info("Начало чтения плейлиста")
 
 	_, err := os.Stat(filePath)
 	if os.IsNotExist(err) {
-		playlist.AddLog(models.LogLevelError, "Файл не найден: "+filePath)
+		log.Error("Файл не найден")
 		return nil, err
 	}
 
 	dataPlaylist, err := os.ReadFile(filePath)
 	if err != nil {
-		playlist.AddLog(models.LogLevelError, "Ошибка чтения файла: "+err.Error())
+		log.Error("Ошибка чтения файла")
 		return nil, err
 	}
 
@@ -42,7 +40,7 @@ func ReadPlaylist(filePath string, log ...logger.Logger) (*models.Playlist, erro
 
 	err = xml.Unmarshal(dataPlaylist, &xspfPlaylist)
 	if err != nil {
-		playlist.AddLog(models.LogLevelError, "Ошибка разбора XML: "+err.Error())
+		log.Error("Ошибка разбора XML")
 		return nil, err
 	}
 
@@ -53,31 +51,12 @@ func ReadPlaylist(filePath string, log ...logger.Logger) (*models.Playlist, erro
 		trackLocations[i], _ = url.QueryUnescape(track.Location)
 	}
 
-	workingDir := FindCommonPath(trackLocations)
-
 	tracks := make([]*models.Track, len(trackLocations))
-
-	// Определяем логгер для использования
-	var externalLogger logger.Logger
-	if len(log) > 0 && log[0] != nil {
-		externalLogger = log[0]
-	}
-
-	// Всегда создаем логгер плейлиста для записи логов в сам плейлист
-	playlistLogger := logger.NewPlaylistLogger(playlist)
-
-	// Если есть внешний логгер, создаем комбинированный логгер
-	var trackLogger logger.Logger
-	if externalLogger != nil {
-		trackLogger = logger.NewCombinedLogger(playlistLogger, externalLogger)
-	} else {
-		trackLogger = playlistLogger
-	}
 
 	for i, location := range trackLocations {
 		playlist.AddLog(models.LogLevelInfo, fmt.Sprintf("Чтение трека %d из %d: %s", i+1, len(trackLocations), location))
 
-		track, err := metadata.ReadTrackMetadata(location, trackLogger)
+		track, err := metadata.ReadTrackMetadata(location, log)
 
 		if err != nil {
 			playlist.AddLog(models.LogLevelError, fmt.Sprintf("Ошибка чтения метаданных трека: %s", err.Error()))
@@ -93,7 +72,7 @@ func ReadPlaylist(filePath string, log ...logger.Logger) (*models.Playlist, erro
 
 	playlist.Title = xspfPlaylist.Title
 	playlist.Tracks = tracks
-	playlist.WorkingDir = workingDir
+	playlist.WorkingDir = FindCommonPath(trackLocations)
 
 	playlist.AddLog(models.LogLevelInfo, "Плейлист успешно загружен, треков: "+fmt.Sprintf("%d", len(tracks)))
 

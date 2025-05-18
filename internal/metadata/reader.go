@@ -40,10 +40,6 @@ func NewReader(filePath string) (MetadataReader, error) {
 }
 
 func ReadTrackMetadata(filePath string, log logger.Logger) (*models.Track, error) {
-	if log == nil {
-		log = logger.GetNullLogger()
-	}
-
 	log.Info("Начало чтения метаданных: " + filePath)
 
 	track := &models.Track{

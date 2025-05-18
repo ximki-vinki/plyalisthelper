@@ -32,6 +32,7 @@ type Playlist struct {
 	FilePath   string
 	WorkingDir string
 	Logs       []LogEntry
+	Observer   LogObserver
 }
 
 func (p *Playlist) SetWorkingDir(newWorkingDir string) error {
@@ -49,7 +50,6 @@ func (p *Playlist) SetWorkingDir(newWorkingDir string) error {
 
 	return nil
 }
-
 func (p *Playlist) AddLog(level LogLevel, message string) {
 	logEntry := LogEntry{
 		Timestamp: time.Now(),
@@ -58,18 +58,18 @@ func (p *Playlist) AddLog(level LogLevel, message string) {
 	}
 
 	p.Logs = append(p.Logs, logEntry)
-}
 
-func (p *Playlist) GetLogsAsStrings() []string {
-	result := make([]string, len(p.Logs))
-
-	for i, entry := range p.Logs {
-		result[i] = formatLogEntry(entry)
+	if p.Observer != nil {
+		p.Observer.OnNewLog(logEntry)
 	}
-
-	return result
 }
 
-func formatLogEntry(entry LogEntry) string {
-	return entry.Timestamp.Format("2006-01-02 15:04:05") + " [" + string(entry.Level) + "] " + entry.Message
+func (p *Playlist) SetObserver(observer LogObserver) {
+	p.Observer = observer
+}
+func NewPlaylist(filePath string) *Playlist {
+	return &Playlist{
+		FilePath: filePath,
+		Logs:     make([]LogEntry, 0),
+	}
 }

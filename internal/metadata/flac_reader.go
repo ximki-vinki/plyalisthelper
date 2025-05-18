@@ -10,10 +10,6 @@ import (
 type FlacReader struct{}
 
 func (r *FlacReader) ReadMetadata(filePath string, log logger.Logger) (*models.Track, error) {
-	if log == nil {
-		log = logger.GetNullLogger()
-	}
-
 	log.Info("Чтение FLAC файла: " + filePath)
 
 	file, err := flac.ParseFile(filePath)
@@ -31,7 +27,6 @@ func (r *FlacReader) ReadMetadata(filePath string, log logger.Logger) (*models.T
 
 	for _, meta := range file.Meta {
 		if meta.Type == flac.VorbisComment {
-			log.Info("Найдены Vorbis комментарии")
 			comments, err := flacvorbis.ParseFromMetaDataBlock(*meta)
 			if err != nil {
 				log.Warning("Ошибка разбора Vorbis комментариев: " + err.Error())
