@@ -4,6 +4,8 @@ import {models} from '../models';
 
 export function GetCurrentPlaylist():Promise<models.Playlist>;
 
+export function GetLogEntries():Promise<Array<models.LogEntry>>;
+
 export function Greet(arg1:string):Promise<string>;
 
 export function LogError(arg1:string):Promise<void>;

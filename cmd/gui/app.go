@@ -29,14 +29,22 @@ func NewApp() *App {
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 
+	// Создаем пустой плейлист для логгера
 	playlist := &models.Playlist{}
+
+	// Создаем логгер
 	playlistLogger := logger.NewPlaylistLogger(playlist)
 
-	guiObserver := logger.NewGUIObserver(a.ctx)
+	// Сохраняем логгер в приложении
+	a.logger = playlistLogger
 
+	// Создаем GUI обсервер и добавляем его к логгеру
+	// Важно делать это после сохранения логгера в приложении
+	guiObserver := logger.NewGUIObserver(a.ctx)
 	playlistLogger.AddObserver(guiObserver)
 
-	a.logger = playlistLogger
+	// Отправляем тестовое сообщение, чтобы убедиться, что логгер работает
+	a.logger.Info("Приложение запущено и готово к работе")
 }
 
 // Greet returns a greeting for the given name
@@ -46,8 +54,12 @@ func (a *App) Greet(name string) string {
 
 // OpenXSPFFile открывает диалог выбора файла и загружает XSPF плейлист
 func (a *App) OpenXSPFFile() (*models.Playlist, error) {
+	// Начинаем загрузку плейлиста
+	fmt.Println("OpenXSPFFile: Начинаем загрузку плейлиста...")
+	a.logger.Info("Начинаем загрузку плейлиста...")
+
 	// Открываем диалог выбора файла
-	filePath, _ := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+	filePath, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
 		Title: "Выберите XSPF плейлист",
 		Filters: []runtime.FileFilter{
 			{
@@ -57,23 +69,46 @@ func (a *App) OpenXSPFFile() (*models.Playlist, error) {
 		},
 	})
 
-	// Проверяем, был ли выбран файл
-	if filePath == "" {
-		a.logger.Info("Отменено открытие XSPF файла")
-		return nil, nil // Или можно вернуть ошибку, если открытие файла обязательно
+	if err != nil {
+		fmt.Println("OpenXSPFFile: Ошибка при открытии диалога выбора файла:", err)
+		a.logger.Error(fmt.Sprintf("Ошибка при открытии диалога выбора файла: %v", err))
+		return nil, err
 	}
 
-	// Используем логгер приложения для чтения плейлиста
+	// Если пользователь отменил выбор файла
+	if filePath == "" {
+		fmt.Println("OpenXSPFFile: Выбор файла отменен пользователем")
+		a.logger.Info("Выбор файла отменен пользователем")
+		return nil, nil
+	}
+
+	fmt.Println("OpenXSPFFile: Выбран файл:", filePath)
+	a.logger.Info(fmt.Sprintf("Выбран файл: %s", filePath))
+
+	// Подготавливаем логгер для загрузки плейлиста
+
+	// Загружаем плейлист
+	fmt.Println("OpenXSPFFile: Загружаем плейлист...")
+	a.logger.Info("Загружаем плейлист...")
+
+	// Читаем плейлист, передавая наш логгер для отображения прогресса в реальном времени
 	playlist, err := xspf.ReadPlaylist(filePath, a.logger)
 	if err != nil {
-		a.logger.Error(fmt.Sprintf("Ошибка при чтении XSPF файла: %s", err))
+		fmt.Println("OpenXSPFFile: Ошибка при загрузке плейлиста:", err)
+		a.logger.Error(fmt.Sprintf("Ошибка при загрузке плейлиста: %v", err))
 		return nil, err
 	}
 
 	// Сохраняем текущий плейлист
+	fmt.Println("OpenXSPFFile: Сохраняем текущий плейлист")
 	a.currentPlaylist = playlist
 
-	a.logger.Info(fmt.Sprintf("XSPF файл успешно открыт: %s", filePath))
+	// Проверяем данные плейлиста перед возвратом
+	fmt.Printf("OpenXSPFFile: Плейлист успешно загружен: %s (%d треков)\n", playlist.Title, len(playlist.Tracks))
+	fmt.Printf("OpenXSPFFile: Данные плейлиста: Title=%s, FilePath=%s, WorkingDir=%s, Tracks=%d\n",
+		playlist.Title, playlist.FilePath, playlist.WorkingDir, len(playlist.Tracks))
+
+	a.logger.Info(fmt.Sprintf("Плейлист успешно загружен: %s (%d треков)", playlist.Title, len(playlist.Tracks)))
 
 	return playlist, nil
 }
@@ -136,6 +171,15 @@ func (a *App) SavePlaylist() error {
 	}
 
 	return nil
+}
+
+// GetLogEntries возвращает все записи логов
+func (a *App) GetLogEntries() []models.LogEntry {
+	// Для PlaylistLogger мы можем получить логи через приведение типов
+	if playlistLogger, ok := a.logger.(*logger.PlaylistLogger); ok {
+		return playlistLogger.GetLogs()
+	}
+	return []models.LogEntry{}
 }
 
 // LogInfo добавляет информационное сообщение в лог

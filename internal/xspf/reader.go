@@ -44,7 +44,7 @@ func ReadPlaylist(filePath string, log logger.Logger) (*models.Playlist, error) 
 		return nil, err
 	}
 
-	playlist.AddLog(models.LogLevelInfo, "XML успешно разобран, найдено треков: "+fmt.Sprintf("%d", len(xspfPlaylist.Tracks)))
+	log.Info("XML успешно разобран, найдено треков: " + fmt.Sprintf("%d", len(xspfPlaylist.Tracks)))
 
 	trackLocations := make([]string, len(xspfPlaylist.Tracks))
 	for i, track := range xspfPlaylist.Tracks {
@@ -54,17 +54,17 @@ func ReadPlaylist(filePath string, log logger.Logger) (*models.Playlist, error) 
 	tracks := make([]*models.Track, len(trackLocations))
 
 	for i, location := range trackLocations {
-		playlist.AddLog(models.LogLevelInfo, fmt.Sprintf("Чтение трека %d из %d: %s", i+1, len(trackLocations), location))
+		log.Info(fmt.Sprintf("Чтение трека %d из %d: %s", i+1, len(trackLocations), location))
 
 		track, err := metadata.ReadTrackMetadata(location, log)
 
 		if err != nil {
-			playlist.AddLog(models.LogLevelError, fmt.Sprintf("Ошибка чтения метаданных трека: %s", err.Error()))
+			log.Error(fmt.Sprintf("Ошибка чтения метаданных трека: %s", err.Error()))
 			track = &models.Track{
 				FilePath: location,
 			}
 		} else {
-			playlist.AddLog(models.LogLevelInfo, fmt.Sprintf("Успешно прочитан трек: %s - %s", track.Artist, track.Title))
+			log.Info(fmt.Sprintf("Успешно прочитан трек: %s - %s", track.Artist, track.Title))
 		}
 
 		tracks[i] = track
@@ -74,7 +74,7 @@ func ReadPlaylist(filePath string, log logger.Logger) (*models.Playlist, error) 
 	playlist.Tracks = tracks
 	playlist.WorkingDir = FindCommonPath(trackLocations)
 
-	playlist.AddLog(models.LogLevelInfo, "Плейлист успешно загружен, треков: "+fmt.Sprintf("%d", len(tracks)))
+	log.Info("Плейлист успешно загружен, треков: " + fmt.Sprintf("%d", len(tracks)))
 
 	return playlist, nil
 }

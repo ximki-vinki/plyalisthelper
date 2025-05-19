@@ -46,3 +46,11 @@ func (l *PlaylistLogger) notifyObservers(entry models.LogEntry) {
 		observer.OnNewLog(entry)
 	}
 }
+
+// GetLogs возвращает все записи логов из плейлиста
+func (l *PlaylistLogger) GetLogs() []models.LogEntry {
+	if l.playlist != nil {
+		return l.playlist.Logs
+	}
+	return []models.LogEntry{}
+}

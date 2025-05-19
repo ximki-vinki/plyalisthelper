@@ -6,6 +6,10 @@ export function GetCurrentPlaylist() {
   return window['go']['main']['App']['GetCurrentPlaylist']();
 }
 
+export function GetLogEntries() {
+  return window['go']['main']['App']['GetLogEntries']();
+}
+
 export function Greet(arg1) {
   return window['go']['main']['App']['Greet'](arg1);
 }
