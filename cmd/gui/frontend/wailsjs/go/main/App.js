@@ -37,3 +37,7 @@ export function SavePlaylist() {
 export function SelectWorkingDirectory() {
   return window['go']['main']['App']['SelectWorkingDirectory']();
 }
+
+export function SetFrontendReady(arg1) {
+  return window['go']['main']['App']['SetFrontendReady'](arg1);
+}

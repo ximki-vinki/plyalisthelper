@@ -16,9 +16,10 @@ type App struct {
 	ctx             context.Context
 	currentPlaylist *models.Playlist
 	logger          logger.Logger
+	guiObserver     *logger.GUIObserver // Наблюдатель для GUI с буферизацией логов
 }
 
-// NewApp creates a new App application struct
+// NewApp создает новый экземпляр приложения
 func NewApp() *App {
 	app := &App{}
 	return app
@@ -27,7 +28,13 @@ func NewApp() *App {
 // startup is called when the app starts. The context is saved
 // so we can call the runtime methods
 func (a *App) startup(ctx context.Context) {
+	fmt.Println("[DEBUG] App.startup: Приложение запускается, инициализируем контекст и логгер")
 	a.ctx = ctx
+	if a.ctx == nil {
+		fmt.Println("[ERROR] App.startup: Контекст равен nil!")
+	} else {
+		fmt.Println("[DEBUG] App.startup: Контекст успешно инициализирован")
+	}
 
 	// Создаем пустой плейлист для логгера
 	playlist := &models.Playlist{}
@@ -38,10 +45,19 @@ func (a *App) startup(ctx context.Context) {
 	// Сохраняем логгер в приложении
 	a.logger = playlistLogger
 
-	// Создаем GUI обсервер и добавляем его к логгеру
-	// Важно делать это после сохранения логгера в приложении
-	guiObserver := logger.NewGUIObserver(a.ctx)
-	playlistLogger.AddObserver(guiObserver)
+	// Создаем наблюдателя для GUI
+	fmt.Println("[DEBUG] App.startup: Создаем GUIObserver")
+	if a.ctx == nil {
+		fmt.Println("[ERROR] App.startup: Перед созданием GUIObserver контекст равен nil!")
+	}
+	a.guiObserver = logger.NewGUIObserver(
+		a.ctx,
+		false, // Не выводим в консоль, так как это GUI
+	)
+	fmt.Println("[DEBUG] App.startup: GUIObserver успешно создан")
+
+	// Добавляем наблюдателя к логгеру
+	playlistLogger.AddObserver(a.guiObserver)
 
 	// Отправляем тестовое сообщение, чтобы убедиться, что логгер работает
 	a.logger.Info("Приложение запущено и готово к работе")
@@ -173,13 +189,30 @@ func (a *App) SavePlaylist() error {
 	return nil
 }
 
-// GetLogEntries возвращает все записи логов
+// GetLogEntries возвращает все записи лога для фронтенда
 func (a *App) GetLogEntries() []models.LogEntry {
-	// Для PlaylistLogger мы можем получить логи через приведение типов
-	if playlistLogger, ok := a.logger.(*logger.PlaylistLogger); ok {
-		return playlistLogger.GetLogs()
+	fmt.Println("[DEBUG] App.GetLogEntries: Запрошены записи лога")
+
+	// Возвращаем логи из буфера наблюдателя
+	if a.guiObserver != nil {
+		return a.guiObserver.GetLogs()
 	}
+
+	// Возвращаем пустой список, если наблюдатель не инициализирован
 	return []models.LogEntry{}
+}
+
+// SetFrontendReady устанавливает флаг готовности фронтенда
+func (a *App) SetFrontendReady(ready bool) {
+	fmt.Printf("[DEBUG] App.SetFrontendReady: Устанавливаем флаг готовности фронтенда: %v\n", ready)
+
+	// Устанавливаем флаг готовности в наблюдателе
+	if a.guiObserver != nil {
+		a.guiObserver.SetReady(ready)
+		fmt.Println("[DEBUG] App.SetFrontendReady: Флаг успешно установлен")
+	} else {
+		fmt.Println("[DEBUG] App.SetFrontendReady: Ошибка - guiObserver равен nil")
+	}
 }
 
 // LogInfo добавляет информационное сообщение в лог

@@ -19,3 +19,5 @@ export function OpenXSPFFile():Promise<models.Playlist>;
 export function SavePlaylist():Promise<void>;
 
 export function SelectWorkingDirectory():Promise<models.Playlist>;
+
+export function SetFrontendReady(arg1:boolean):Promise<void>;

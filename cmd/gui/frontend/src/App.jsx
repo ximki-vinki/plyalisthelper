@@ -1,6 +1,6 @@
 import {useState, useEffect} from 'react';
 import './App.css';
-import {OpenXSPFFile, SelectWorkingDirectory, SavePlaylist, GetLogEntries} from "../wailsjs/go/main/App";
+import {OpenXSPFFile, SelectWorkingDirectory, SavePlaylist, GetLogEntries, SetFrontendReady} from "../wailsjs/go/main/App";
 import * as runtime from "../wailsjs/runtime/runtime";
 
 function App() {
@@ -9,55 +9,92 @@ function App() {
     const [tracks, setTracks] = useState([]);
     const [loading, setLoading] = useState(false);
     const [logs, setLogs] = useState([]);
-    const [logStats, setLogStats] = useState({ total: 0, completed: 0, failed: 0 });
     
-    // Подписываемся на события логирования при загрузке компонента
-    useEffect(() => {
-        console.log("Настраиваем подписки на события");
-        
+    // Функция для настройки подписок на события логирования
+    function setupEventListeners() {
         // Сначала отписываемся от всех событий, чтобы избежать дублирования
         runtime.EventsOff("log_entry");
         
-        // Функция-обработчик для события log_entry
-        function handleLogEntry(entry) {
+        // Подписка на новые логи
+        runtime.EventsOn("log_entry", (entry) => {
             console.log("Получено событие log_entry:", entry);
             setLogs(prevLogs => [...prevLogs, entry]);
-        }
+        });
         
-        // Подписка на события
-        runtime.EventsOn("log_entry", handleLogEntry);
+        // Сообщаем бэкенду, что фронтенд готов к приему событий
+        SetFrontendReady(true).catch(err => {
+            console.error("Ошибка при установке флага готовности:", err);
+        });
         
-        // Отписываемся при размонтировании компонента
+        console.log("Подписки на события настроены и флаг готовности установлен");
+    }
+    
+    // Подписываемся на события логирования при загрузке компонента
+    useEffect(() => {
+        console.log("Компонент App загружен, настраиваем обработчики событий");
+        
+        // Настраиваем подписки на события
+        setupEventListeners();
+        
+        // Загружаем существующие логи из буфера
+        console.log("Запрашиваем логи из буфера");
+        GetLogEntries().then(entries => {
+            console.log("Получен ответ от GetLogEntries");
+            if (entries && entries.length > 0) {
+                console.log("Загружено логов из буфера:", entries.length);
+                setLogs(entries);
+            } else {
+                console.log("Буфер логов пуст или не получен");
+            }
+        }).catch(err => {
+            console.error("Ошибка при получении логов:", err);
+        });
+        
+        // Отписываемся при размонтировании
         return () => {
-            console.log("Отписываемся от событий");
+            console.log("Компонент App размонтируется, отписываемся от событий");
+            
+            // Сообщаем бэкенду, что фронтенд больше не готов к приему событий
+            SetFrontendReady(false).catch(err => {
+                console.error("Ошибка при сбросе флага готовности:", err);
+            });
+            
+            // Отписываемся от событий
             runtime.EventsOff("log_entry");
+            console.log("Успешно отписались от события 'log_entry'");
         };
     }, []);
     
     // Функция для открытия XSPF файла
     function openXSPFFile() {
+        // Убедимся, что подписки на события активны перед началом загрузки
+        setupEventListeners();
+        
         setStatus("Открывается диалог выбора файла...");
         setLoading(true);
         // Очищаем логи перед загрузкой
         setLogs([]);
         
-        OpenXSPFFile()
-            .then((result) => {
-                if (result) {
-                    setPlaylist(result);
-                    setTracks(result.Tracks || []);
-                    setStatus(`Плейлист "${result.Title}" загружен. Треков: ${result.Tracks ? result.Tracks.length : 0}`);
-                } else {
-                    setStatus("Выбор файла отменен");
-                }
-            })
-            .catch((err) => {
-                console.error(err);
-                setStatus(`Ошибка при открытии файла: ${err.message || err}`);
-            })
-            .finally(() => {
-                setLoading(false);
-            });
+        // Небольшая задержка, чтобы подписки точно успели активироваться
+        setTimeout(() => {
+            OpenXSPFFile()
+                .then((result) => {
+                    if (result) {
+                        setPlaylist(result);
+                        setTracks(result.Tracks || []);
+                        setStatus(`Плейлист "${result.Title}" загружен. Треков: ${result.Tracks ? result.Tracks.length : 0}`);
+                    } else {
+                        setStatus("Выбор файла отменен");
+                    }
+                })
+                .catch((err) => {
+                    console.error(err);
+                    setStatus(`Ошибка при открытии файла: ${err.message || err}`);
+                })
+                .finally(() => {
+                    setLoading(false);
+                });
+        }, 100);
     }
     
     // Функция для выбора рабочей директории
@@ -67,25 +104,31 @@ function App() {
             return;
         }
         
+        // Убедимся, что подписки на события активны перед началом операции
+        setupEventListeners();
+        
         setStatus("Открывается диалог выбора директории...");
         setLoading(true);
         
-        SelectWorkingDirectory()
-            .then((result) => {
-                if (result) {
-                    setPlaylist(result);
-                    setStatus(`Рабочая директория изменена на: ${result.WorkingDir}`);
-                } else {
-                    setStatus("Выбор директории отменен");
-                }
-            })
-            .catch((err) => {
-                console.error(err);
-                setStatus(`Ошибка при выборе директории: ${err.message || err}`);
-            })
-            .finally(() => {
-                setLoading(false);
-            });
+        // Небольшая задержка, чтобы подписки точно успели активироваться
+        setTimeout(() => {
+            SelectWorkingDirectory()
+                .then((result) => {
+                    if (result) {
+                        setPlaylist(result);
+                        setStatus(`Рабочая директория изменена на: ${result.WorkingDir}`);
+                    } else {
+                        setStatus("Выбор директории отменен");
+                    }
+                })
+                .catch((err) => {
+                    console.error(err);
+                    setStatus(`Ошибка при выборе директории: ${err.message || err}`);
+                })
+                .finally(() => {
+                    setLoading(false);
+                });
+        }, 100);
     }
     
     // Функция для сохранения плейлиста
@@ -95,20 +138,26 @@ function App() {
             return;
         }
         
+        // Убедимся, что подписки на события активны перед началом операции
+        setupEventListeners();
+        
         setStatus("Сохранение плейлиста...");
         setLoading(true);
         
-        SavePlaylist()
-            .then(() => {
-                setStatus(`Плейлист "${playlist.Title}" успешно сохранен в ${playlist.FilePath}`);
-            })
-            .catch((err) => {
-                console.error(err);
-                setStatus(`Ошибка при сохранении плейлиста: ${err.message || err}`);
-            })
-            .finally(() => {
-                setLoading(false);
-            });
+        // Небольшая задержка, чтобы подписки точно успели активироваться
+        setTimeout(() => {
+            SavePlaylist()
+                .then(() => {
+                    setStatus(`Плейлист "${playlist.Title}" успешно сохранен в ${playlist.FilePath}`);
+                })
+                .catch((err) => {
+                    console.error(err);
+                    setStatus(`Ошибка при сохранении плейлиста: ${err.message || err}`);
+                })
+                .finally(() => {
+                    setLoading(false);
+                });
+        }, 100);
     }
 
     return (
