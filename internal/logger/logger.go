@@ -1,5 +1,12 @@
 package logger
 
+import "plyalisthelper/internal/models"
+
+// LogObserver интерфейс для наблюдателей, получающих уведомления о новых записях лога
+type LogObserver interface {
+	OnNewLog(entry models.LogEntry)
+}
+
 // Logger представляет интерфейс для логирования
 type Logger interface {
 	Info(message string)
