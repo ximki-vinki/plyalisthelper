@@ -3,24 +3,28 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"os"
 	"path/filepath"
 	"plyalisthelper/internal/logger"
 	"plyalisthelper/internal/models"
 	"plyalisthelper/internal/xspf"
+	"time"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // App struct
 type App struct {
 	ctx             context.Context
 	currentPlaylist *models.Playlist
-	logger          logger.Logger
+	logger          *logger.ObservableLogger
 }
 
 // NewApp creates a new App application struct
 func NewApp() *App {
 	app := &App{}
+	// Создаем логгер
+	app.logger = logger.NewObservableLogger()
 	return app
 }
 
@@ -29,14 +33,21 @@ func NewApp() *App {
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 
-	playlist := &models.Playlist{}
-	playlistLogger := logger.NewPlaylistLogger(playlist)
+	// Инициализируем универсального наблюдателя для GUI
+	uniObserver := logger.NewUniversalObserver(
+		func(entry models.LogEntry) {
+			// Отправляем лог в фронтенд через событие
+			runtime.EventsEmit(a.ctx, "log_entry", entry)
+		},
+		func(stats logger.LogStats) {
+			// Отправляем статистику в фронтенд через событие
+			runtime.EventsEmit(a.ctx, "log_stats", stats)
+		},
+		false, // Не выводим в консоль, так как это GUI
+	)
 
-	guiObserver := logger.NewGUIObserver(a.ctx)
-
-	playlistLogger.AddObserver(guiObserver)
-
-	a.logger = playlistLogger
+	// Добавляем наблюдателя к логгеру
+	a.logger.AddObserver(uniObserver)
 }
 
 // Greet returns a greeting for the given name
@@ -46,8 +57,12 @@ func (a *App) Greet(name string) string {
 
 // OpenXSPFFile открывает диалог выбора файла и загружает XSPF плейлист
 func (a *App) OpenXSPFFile() (*models.Playlist, error) {
+	// Сбрасываем статистику логов перед загрузкой нового плейлиста
+	a.ClearLogs() // Очищаем все логи и сбрасываем статистику
+	a.logger.Info("Начинаем загрузку плейлиста...")
+
 	// Открываем диалог выбора файла
-	filePath, _ := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+	filePath, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
 		Title: "Выберите XSPF плейлист",
 		Filters: []runtime.FileFilter{
 			{
@@ -57,23 +72,35 @@ func (a *App) OpenXSPFFile() (*models.Playlist, error) {
 		},
 	})
 
-	// Проверяем, был ли выбран файл
-	if filePath == "" {
-		a.logger.Info("Отменено открытие XSPF файла")
-		return nil, nil // Или можно вернуть ошибку, если открытие файла обязательно
+	if err != nil {
+		a.logger.Error(fmt.Sprintf("Ошибка при открытии диалога выбора файла: %v", err))
+		return nil, err
 	}
 
-	// Используем логгер приложения для чтения плейлиста
+	// Если пользователь отменил выбор файла
+	if filePath == "" {
+		a.logger.Info("Выбор файла отменен пользователем")
+		return nil, nil
+	}
+
+	a.logger.Info(fmt.Sprintf("Выбран файл: %s", filePath))
+
+	// Подготавливаем логгер для загрузки плейлиста
+
+	// Загружаем плейлист
+	a.logger.Info("Загружаем плейлист...")
+
+	// Читаем плейлист, передавая наш логгер для отображения прогресса в реальном времени
 	playlist, err := xspf.ReadPlaylist(filePath, a.logger)
 	if err != nil {
-		a.logger.Error(fmt.Sprintf("Ошибка при чтении XSPF файла: %s", err))
+		a.logger.Error(fmt.Sprintf("Ошибка при загрузке плейлиста: %v", err))
 		return nil, err
 	}
 
 	// Сохраняем текущий плейлист
 	a.currentPlaylist = playlist
 
-	a.logger.Info(fmt.Sprintf("XSPF файл успешно открыт: %s", filePath))
+	a.logger.Info(fmt.Sprintf("Плейлист успешно загружен: %s (%d треков)", playlist.Title, len(playlist.Tracks)))
 
 	return playlist, nil
 }
@@ -136,6 +163,57 @@ func (a *App) SavePlaylist() error {
 	}
 
 	return nil
+}
+
+// GetLogEntries возвращает все записи логов
+func (a *App) GetLogEntries() []models.LogEntry {
+	if a.logger == nil {
+		return []models.LogEntry{}
+	}
+	return a.logger.GetLogs()
+}
+
+// GetLogStats возвращает статистику логирования
+func (a *App) GetLogStats() logger.LogStats {
+	if a.logger == nil {
+		return logger.LogStats{}
+	}
+	return a.logger.GetStats()
+}
+
+// SaveLogsToFile сохраняет логи в файл
+func (a *App) SaveLogsToFile() (string, error) {
+	if a.logger == nil {
+		return "", fmt.Errorf("логгер не инициализирован")
+	}
+
+	// Создаем имя файла на основе текущей даты и времени
+	timeStr := time.Now().Format("2006-01-02_15-04-05")
+	fileName := fmt.Sprintf("playlist_log_%s.log", timeStr)
+
+	// Определяем путь к файлу в текущей директории
+	workingDir, err := os.Getwd()
+	if err != nil {
+		return "", fmt.Errorf("ошибка при получении текущей директории: %w", err)
+	}
+
+	filePath := filepath.Join(workingDir, fileName)
+
+	// Сохраняем логи в файл
+	err = a.logger.SaveLogsToFile(filePath)
+	if err != nil {
+		return "", fmt.Errorf("ошибка при сохранении логов в файл: %w", err)
+	}
+
+	return filePath, nil
+}
+
+// ClearLogs очищает все логи
+func (a *App) ClearLogs() {
+	if a.logger != nil {
+		a.logger.ClearLogs()
+		a.logger.ResetStats()
+	}
 }
 
 // LogInfo добавляет информационное сообщение в лог

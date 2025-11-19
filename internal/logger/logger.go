@@ -2,9 +2,17 @@ package logger
 
 import "plyalisthelper/internal/models"
 
+// LogStats содержит статистику логирования
+type LogStats struct {
+	Total     int `json:"total"`     // Общее количество операций
+	Completed int `json:"completed"` // Успешно завершенные операции
+	Failed    int `json:"failed"`    // Операции с ошибками
+}
+
 // LogObserver интерфейс для наблюдателей, получающих уведомления о новых записях лога
 type LogObserver interface {
 	OnNewLog(entry models.LogEntry)
+	OnStatsUpdate(stats LogStats) // Метод для получения обновлений статистики
 }
 
 // Logger представляет интерфейс для логирования

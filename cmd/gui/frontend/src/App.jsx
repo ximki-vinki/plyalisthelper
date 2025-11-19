@@ -48,7 +48,13 @@ function App() {
         
         setStatus("Открывается диалог выбора файла...");
         setLoading(true);
-        // Очищаем логи перед загрузкой
+        
+        // Сохраняем текущие логи перед очисткой
+        const previousLogs = [...logs];
+        const previousPlaylist = playlist;
+        const previousTracks = [...tracks];
+        
+        // Очищаем логи только для новой загрузки
         setLogs([]);
         
         // Небольшая задержка, чтобы подписки точно успели активироваться
@@ -56,18 +62,38 @@ function App() {
             OpenXSPFFile()
                 .then((result) => {
                     if (result) {
-                        setPlaylist(result);
-                        setTracks(result.Tracks || []);
-                        setStatus(`Плейлист "${result.Title}" загружен. Треков: ${result.Tracks ? result.Tracks.length : 0}`);
+                        // Если плейлист успешно загружен
+                        console.log('Получены данные плейлиста:', result);
+                        console.log('Треки:', result.Tracks);
+                        
+                        // Сохраняем данные плейлиста
+                        setLoading(false); // Сначала скрываем индикатор загрузки
+                        
+                        // Задержка перед обновлением состояния
+                        setTimeout(() => {
+                            setPlaylist(result);
+                            setTracks(result.Tracks || []);
+                            setStatus(`Плейлист "${result.Title}" загружен. Треков: ${result.Tracks ? result.Tracks.length : 0}`);
+                            
+                            // Проверяем, что данные установлены
+                            console.log('Состояние после установки:', { playlist: result, tracks: result.Tracks || [] });
+                        }, 100);
                     } else {
+                        // Если выбор файла отменен, восстанавливаем предыдущее состояние
+                        setLogs(previousLogs);
+                        setPlaylist(previousPlaylist);
+                        setTracks(previousTracks);
                         setStatus("Выбор файла отменен");
+                        setLoading(false);
                     }
                 })
                 .catch((err) => {
+                    // В случае ошибки также восстанавливаем предыдущее состояние
+                    setLogs(previousLogs);
+                    setPlaylist(previousPlaylist);
+                    setTracks(previousTracks);
                     console.error(err);
                     setStatus(`Ошибка при открытии файла: ${err.message || err}`);
-                })
-                .finally(() => {
                     setLoading(false);
                 });
         }, 100);

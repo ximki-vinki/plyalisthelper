@@ -1,3 +1,24 @@
+export namespace logger {
+	
+	export class LogStats {
+	    total: number;
+	    completed: number;
+	    failed: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new LogStats(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.total = source["total"];
+	        this.completed = source["completed"];
+	        this.failed = source["failed"];
+	    }
+	}
+
+}
+
 export namespace models {
 	
 	export class LogEntry {
